@@ -1,0 +1,3765 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>打造你的手作披薩 - 選餅皮・醬料起司・配料・秤重算錢</title>
+  <!-- Three.js 3D 引擎：載入後掛到 window，讓下方一般 script 使用 -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    window.THREE = THREE;
+    window.OrbitControls = OrbitControls;
+    window.dispatchEvent(new Event('three-ready'));
+  </script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #120a06;
+      --bg-card: #2b1b11;
+      --accent: #f2602a;
+      --accent-glow: rgba(242, 96, 42, 0.45);
+      --sel: #5eead4;
+      --sel-soft: rgba(94, 234, 212, 0.16);
+      --sel-glow: rgba(94, 234, 212, 0.35);
+      --green: #22c55e;
+      --yellow: #facc15;
+      --text-main: #fdf8f3;
+      --text-sub: #b9a493;
+      --line: rgba(255, 236, 214, 0.09);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    button,
+    input {
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    input {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--sel);
+      outline-offset: 2px;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 18%, #3b2114 0%, #0b0604 100%);
+      color: var(--text-main);
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 490px;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 950px;
+      background: linear-gradient(180deg, #24150d 0%, #120a06 100%);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 236, 214, 0.08);
+      overflow: hidden;
+    }
+
+    @media (min-width: 520px) {
+      .app-shell {
+        height: 94vh;
+        height: 94dvh;
+        border-radius: 34px;
+      }
+    }
+
+    /* 頂部標題列 */
+    .top-header {
+      padding: 10px 14px 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .brand-title .serif {
+      font-family: 'Playfair Display', serif;
+    }
+
+    .brand-title span.highlight {
+      color: var(--yellow);
+      font-style: italic;
+      margin-left: 3px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-mini {
+      background: rgba(255, 236, 214, 0.08);
+      border: 1px solid rgba(255, 236, 214, 0.16);
+      color: var(--text-main);
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .btn-mini:active {
+      transform: scale(0.94);
+    }
+
+    /* 重量 / 熱量 / 價格 三合一即時數據條 */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 6px 14px;
+      background: rgba(0, 0, 0, 0.32);
+    }
+
+    .stat-box {
+      background: rgba(255, 236, 214, 0.04);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 4px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .stat-label {
+      font-size: 0.66rem;
+      color: var(--text-sub);
+    }
+
+    .stat-value {
+      font-size: 0.94rem;
+      font-weight: 900;
+      margin-top: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-weight { color: var(--sel); }
+    .stat-kcal { color: var(--yellow); }
+    .stat-price { color: var(--green); }
+
+    /* 三步驟點餐導覽：① 餅皮 → ② 醬料起司 → ③ 配料 */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 6px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .step-tab {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      background: rgba(58, 37, 23, 0.8);
+      border: 1.5px solid rgba(255, 236, 214, 0.12);
+      border-radius: 10px;
+      padding: 5px 7px;
+      color: var(--text-main);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .step-tab.active {
+      border-color: var(--sel);
+      background: var(--sel-soft);
+      box-shadow: 0 0 12px var(--sel-glow);
+    }
+
+    .step-tab.locked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #3a2617;
+      color: var(--text-sub);
+      font-size: 0.7rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-tab.done .step-num {
+      background: var(--green);
+      color: #052e16;
+    }
+
+    .step-tab.active .step-num {
+      background: var(--sel);
+      color: var(--bg-dark);
+    }
+
+    .step-text {
+      min-width: 0;
+    }
+
+    .step-title,
+    .step-sub {
+      display: block;
+    }
+
+    .step-title {
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .step-sub {
+      font-size: 0.6rem;
+      color: var(--text-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    /* 3D 披薩盒畫布：拖曳轉動、雙指／滾輪縮放；矮螢幕自動縮小，把空間讓給下方選單 */
+    #pizza-3d {
+      width: 100%;
+      height: clamp(220px, 36dvh, 330px);
+      position: relative;
+      flex-shrink: 0;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #pizza-3d:active {
+      cursor: grabbing;
+    }
+
+    #pizza-3d canvas {
+      display: block;
+    }
+
+    .scene-labels {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .scene-tag {
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.25;
+      text-align: center;
+      white-space: nowrap;
+      color: #fff;
+      background: rgba(30, 18, 10, 0.84);
+      padding: 2px 5px;
+      border-radius: 6px;
+      transition: opacity 0.25s;
+      will-change: transform;
+    }
+
+    .scene-tag-name,
+    .scene-tag-meta {
+      display: block;
+    }
+
+    .scene-tag-meta {
+      font-weight: 600;
+      color: #e7d5c4;
+    }
+
+    .scene-tag-meta:empty,
+    .scene-labels.compact .scene-tag-meta {
+      display: none;
+    }
+
+    .scene-labels.compact .scene-tag {
+      font-size: 9px;
+      padding: 1px 4px;
+    }
+
+    .scene-labels.from-back .scene-tag {
+      opacity: 0;
+    }
+
+    .scene-tag.empty {
+      color: #d6c6b8;
+      background: rgba(30, 18, 10, 0.6);
+    }
+
+    .scene-tag.selected {
+      color: var(--sel);
+      box-shadow: 0 0 0 1.5px var(--sel);
+    }
+
+    .scene-float {
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-size: 12px;
+      font-weight: 900;
+      color: #4ade80;
+      white-space: nowrap;
+      text-shadow: 0 0 3px #0b0604, 0 0 3px #0b0604, 0 0 3px #0b0604;
+      animation: floatUp 0.9s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      from { opacity: 1; translate: 0 0; }
+      to { opacity: 0; translate: 0 -34px; }
+    }
+
+    .scene-main-label {
+      position: absolute;
+      left: 50%;
+      bottom: 6px;
+      transform: translateX(-50%);
+      max-width: calc(100% - 16px);
+      font-size: 11px;
+      font-weight: 800;
+      color: #fde047;
+      background: rgba(20, 12, 7, 0.88);
+      padding: 3px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .scene-hint {
+      position: absolute;
+      left: 10px;
+      top: 8px;
+      max-width: calc(100% - 96px);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #e7d5c4;
+      background: rgba(30, 18, 10, 0.72);
+      padding: 3px 8px;
+      border-radius: 10px;
+      pointer-events: none;
+      transition: opacity 0.5s;
+      z-index: 2;
+    }
+
+    .scene-hint.hide {
+      opacity: 0;
+    }
+
+    .scene-reset {
+      position: absolute;
+      right: 10px;
+      top: 8px;
+      z-index: 3;
+    }
+
+    /* 各步驟操作面板 */
+    .menu-section {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(22, 13, 8, 0.96);
+      border-top: 1px solid var(--line);
+      overflow: hidden;
+    }
+
+    .step-panel {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-bottom: 1px solid rgba(255, 236, 214, 0.06);
+    }
+
+    .panel-title {
+      font-size: 0.8rem;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .panel-hint {
+      min-width: 0;
+      font-size: 0.69rem;
+      color: var(--sel);
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ① ② 的選擇卡片 + 選項按鈕 */
+    .step-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px 12px;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .choice-grid.cols-4 {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .choice-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1.5px solid rgba(255, 236, 214, 0.09);
+      border-radius: 14px;
+      padding: 6px 4px 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    }
+
+    .choice-name {
+      font-size: 0.82rem;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .choice-desc {
+      font-size: 0.6rem;
+      color: var(--text-sub);
+      margin-bottom: 1px;
+    }
+
+    .sub-label {
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: #e2cfbd;
+      margin: 12px 0 6px;
+    }
+
+    .opt-buttons {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+
+    .opt-buttons.cols-4 {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    @media (max-width: 359px) {
+      .opt-buttons {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .opt-buttons.cols-4 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .opt-btn {
+      background: #2a1a10;
+      border: 1px solid rgba(255, 236, 214, 0.13);
+      color: #e2cfbd;
+      border-radius: 8px;
+      padding: 6px 2px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      transition: all 0.16s;
+    }
+
+    .opt-btn small {
+      display: block;
+      font-size: 0.6rem;
+      color: #a8927f;
+      font-weight: 500;
+    }
+
+    .opt-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: #ff9a6c;
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .opt-btn.active small {
+      color: #ffe4d6;
+    }
+
+    .opt-btn.extra-btn.active {
+      background: #4d7c0f;
+      border-color: #a3e635;
+      box-shadow: 0 0 10px rgba(163, 230, 53, 0.4);
+    }
+
+    /* ③ 配料：整片 / 左半 / 右半 選區 */
+    .zone-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 8px 12px 2px;
+    }
+
+    .zone-tab {
+      min-width: 0;
+      background: rgba(58, 37, 23, 0.8);
+      border: 1.5px solid rgba(255, 236, 214, 0.12);
+      border-radius: 10px;
+      padding: 4px;
+      text-align: center;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .zone-tab.active {
+      border-color: var(--sel);
+      background: var(--sel-soft);
+      box-shadow: 0 0 12px var(--sel-glow);
+    }
+
+    .zone-tab-title,
+    .zone-tab-sub {
+      display: block;
+    }
+
+    .zone-tab-title {
+      font-size: 0.71rem;
+      font-weight: 800;
+      color: #fbf1e7;
+    }
+
+    .zone-tab-sub {
+      font-size: 0.61rem;
+      color: var(--text-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    /* 經典口味一鍵套用 */
+    .preset-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .preset-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .preset-label {
+      flex-shrink: 0;
+      font-size: 0.66rem;
+      font-weight: 800;
+      color: var(--text-sub);
+    }
+
+    .preset-chip {
+      flex-shrink: 0;
+      background: rgba(255, 236, 214, 0.06);
+      border: 1px solid rgba(255, 236, 214, 0.15);
+      color: var(--text-main);
+      border-radius: 14px;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+
+    .preset-chip:active {
+      transform: scale(0.95);
+    }
+
+    .preset-chip.active {
+      border-color: var(--accent);
+      background: rgba(242, 96, 42, 0.2);
+      color: #ffd8c4;
+    }
+
+    /* 配料網格 */
+    .dishes-grid {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px 12px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      align-content: start;
+    }
+
+    .dishes-grid::-webkit-scrollbar,
+    .step-body::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .dishes-grid::-webkit-scrollbar-thumb,
+    .step-body::-webkit-scrollbar-thumb {
+      background: rgba(255, 236, 214, 0.22);
+      border-radius: 4px;
+    }
+
+    .grid-section-title {
+      grid-column: 1 / -1;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text-sub);
+      padding: 2px 2px 0;
+    }
+
+    .dish-card {
+      position: relative;
+    }
+
+    .dish-pick {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-card);
+      border: 1.5px solid rgba(255, 236, 214, 0.09);
+      border-radius: 14px;
+      padding: 5px 4px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    }
+
+    @media (hover: hover) {
+      .dish-pick:hover,
+      .choice-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(255, 236, 214, 0.3);
+      }
+    }
+
+    .dish-pick:active,
+    .choice-card:active {
+      transform: scale(0.95);
+    }
+
+    .dish-card.selected .dish-pick,
+    .choice-card.selected {
+      border-color: var(--accent);
+      background: rgba(242, 96, 42, 0.16);
+      box-shadow: 0 0 12px rgba(242, 96, 42, 0.32);
+    }
+
+    .dish-thumb-wrap {
+      width: 56px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #3a271a 0%, #1f140d 100%);
+      border: 1px solid rgba(255, 236, 214, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 3px;
+      overflow: hidden;
+    }
+
+    .dish-thumb {
+      display: block;
+      width: 54px;
+      height: 42px;
+      pointer-events: none;
+    }
+
+    .dish-badge-count {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: 900;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .dish-remove-btn {
+      position: absolute;
+      top: -6px;
+      left: -6px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 900;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+      z-index: 2;
+    }
+
+    .dish-name,
+    .dish-meta,
+    .dish-price-tag {
+      display: block;
+    }
+
+    .dish-name {
+      font-size: 0.71rem;
+      font-weight: 800;
+      color: #fdf8f3;
+      margin-bottom: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+
+    .dish-meta {
+      font-size: 0.59rem;
+      color: #a8927f;
+      line-height: 1.2;
+    }
+
+    .dish-meta .w-tag { color: var(--sel); font-weight: 700; }
+    .dish-meta .k-tag { color: #facc15; }
+
+    .dish-price-tag {
+      margin-top: 2px;
+      font-size: 0.69rem;
+      font-weight: 900;
+      color: #4ade80;
+    }
+
+    /* 底部：組合優惠進度 + 上一步 / 下一步 / 結帳 */
+    .bottom-checkout {
+      padding: 6px 14px 12px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      background: #0d0805;
+      border-top: 1px solid var(--line);
+    }
+
+    .deal-hint {
+      font-size: 0.68rem;
+      color: var(--text-sub);
+      text-align: center;
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .deal-hint.unlocked {
+      color: #fde047;
+      font-weight: 800;
+    }
+
+    .step-nav {
+      display: flex;
+      gap: 8px;
+    }
+
+    .nav-back {
+      flex-shrink: 0;
+      background: rgba(255, 236, 214, 0.08);
+      border: 1px solid rgba(255, 236, 214, 0.18);
+      color: var(--text-main);
+      border-radius: 28px;
+      padding: 0 14px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .checkout-btn {
+      flex: 1;
+      min-width: 0;
+      background: linear-gradient(90deg, #d9481c 0%, #f26b2a 50%, #d9481c 100%);
+      border: none;
+      border-radius: 28px;
+      padding: 11px 18px;
+      color: #fff;
+      font-size: 0.94rem;
+      font-weight: 900;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(217, 72, 28, 0.45);
+      transition: transform 0.15s;
+    }
+
+    .checkout-btn:active {
+      transform: scale(0.98);
+    }
+
+    .checkout-btn:disabled {
+      background: #3d2c22;
+      color: #a8927f;
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .checkout-btn.ready {
+      animation: readyPulse 1.3s ease-in-out infinite;
+    }
+
+    @keyframes readyPulse {
+      0%, 100% { box-shadow: 0 6px 20px rgba(217, 72, 28, 0.45); }
+      50% { box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.5), 0 6px 26px rgba(217, 72, 28, 0.7); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .checkout-btn.ready { animation: none; }
+    }
+
+    .checkout-label {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .checkout-right {
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 窄螢幕：標題只留「手作窯烤披薩」，讓右上三顆按鈕放得下 */
+    @media (max-width: 419px) {
+      .brand-title .serif:not(.highlight) {
+        display: none;
+      }
+
+      .brand-title span.highlight {
+        margin-left: 0;
+      }
+    }
+
+    /* 矮螢幕：縮小畫布與卡片，讓 ① ② 的按鈕不用捲動就看得到 */
+    @media (max-height: 700px) {
+      #pizza-3d {
+        height: clamp(170px, 28dvh, 300px);
+      }
+
+      .step-sub,
+      .choice-card .dish-thumb-wrap {
+        display: none;
+      }
+
+      .step-body {
+        padding-top: 8px;
+      }
+
+      .sub-label {
+        margin: 8px 0 4px;
+      }
+
+      .opt-btn {
+        padding: 4px 2px;
+      }
+
+      .deal-hint {
+        margin-bottom: 4px;
+      }
+    }
+
+    /* 操作提示 */
+    .toast {
+      position: absolute;
+      left: 50%;
+      bottom: 96px;
+      transform: translate(-50%, 10px);
+      max-width: calc(100% - 32px);
+      background: rgba(30, 18, 10, 0.96);
+      border: 1px solid var(--yellow);
+      color: #fde047;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 7px 14px;
+      border-radius: 18px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 40;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* 結帳明細與找錢 Modal */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 6, 3, 0.84);
+      backdrop-filter: blur(5px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .receipt-card {
+      background: #fffdf9;
+      color: #2b1d14;
+      width: 100%;
+      max-width: 395px;
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+      max-height: 88vh;
+      overflow-y: auto;
+      border: 3px solid #f2602a;
+    }
+
+    .receipt-header {
+      text-align: center;
+      border-bottom: 2px dashed #d6c8b8;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+
+    .receipt-header h3 {
+      font-size: 1.12rem;
+      color: #b42a1f;
+      font-weight: 900;
+    }
+
+    .receipt-header p {
+      font-size: 0.73rem;
+      color: #7a6656;
+      margin-top: 2px;
+    }
+
+    .receipt-list {
+      font-size: 0.8rem;
+      margin-bottom: 10px;
+    }
+
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 0;
+      border-bottom: 1px dotted #d6c8b8;
+    }
+
+    .receipt-row.muted {
+      color: #a8968a;
+    }
+
+    .receipt-row.muted strong {
+      font-weight: 600;
+    }
+
+    .receipt-row-left {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .receipt-row-sub {
+      font-size: 0.69rem;
+      color: #7a6656;
+    }
+
+    .receipt-price {
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .receipt-summary {
+      background: #f6efe6;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      margin-bottom: 12px;
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 3px 0;
+      font-weight: 700;
+    }
+
+    .summary-line.discount {
+      color: #16a34a;
+    }
+
+    .summary-line.total {
+      font-size: 1.08rem;
+      color: #dc2626;
+      border-top: 1px solid #d6c8b8;
+      padding-top: 6px;
+      margin-top: 6px;
+      font-weight: 900;
+    }
+
+    .cash-section {
+      border-top: 2px dashed #d6c8b8;
+      padding-top: 10px;
+    }
+
+    .cash-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .cash-btns {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin: 6px 0 8px;
+    }
+
+    .cash-btn {
+      background: #ece3d8;
+      border: none;
+      padding: 7px 2px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #2b1d14;
+      transition: 0.15s;
+    }
+
+    .cash-btn.short {
+      opacity: 0.45;
+    }
+
+    .cash-btn.active {
+      background: #0f766e;
+      color: #fff;
+      opacity: 1;
+    }
+
+    .cash-custom {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .cash-custom input {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 10px;
+      border: 1.5px solid #d6c8b8;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #2b1d14;
+      background: #fff;
+    }
+
+    .cash-result {
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: #0f766e;
+    }
+
+    .cash-result.pending {
+      color: #7a6656;
+      font-weight: 700;
+    }
+
+    .cash-result.short {
+      color: #dc2626;
+    }
+
+    .close-modal-btn {
+      width: 100%;
+      margin-top: 12px;
+      background: #2b1d14;
+      color: #fff;
+      border: none;
+      padding: 11px;
+      border-radius: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- 頂部列 -->
+  <div class="top-header">
+    <div class="brand-title">
+      <span class="serif">Build your</span>
+      <span class="serif highlight">手作窯烤披薩</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-mini" type="button" onclick="randomPizza()">🎲 隨機</button>
+      <button class="btn-mini" type="button" onclick="clearAll()">🔄 重來</button>
+      <button class="btn-mini" type="button" id="btn-sound" onclick="toggleSound()" aria-label="音效開關">🔊</button>
+    </div>
+  </div>
+
+  <!-- 即時秤重 / 卡路里 / 價格儀表板 -->
+  <div class="stats-bar">
+    <div class="stat-box">
+      <span class="stat-label">⚖️ 披薩總重量</span>
+      <span class="stat-value stat-weight" id="ui-total-weight">0 g</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">🔥 總卡路里</span>
+      <span class="stat-value stat-kcal" id="ui-total-kcal">0 kcal</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">💰 披薩總價</span>
+      <span class="stat-value stat-price" id="ui-total-price">NT$ 0</span>
+    </div>
+  </div>
+
+  <!-- 三步驟點餐導覽：① 餅皮 → ② 醬料起司 → ③ 配料 -->
+  <nav class="stepper" aria-label="點餐步驟">
+    <button class="step-tab" type="button" id="step-tab-1" onclick="goToStep(1)">
+      <span class="step-num" id="step-num-1">1</span>
+      <span class="step-text">
+        <span class="step-title">餅皮・尺寸</span>
+        <span class="step-sub" id="step-sub-1">薄脆／手拍／芝心</span>
+      </span>
+    </button>
+    <button class="step-tab" type="button" id="step-tab-2" onclick="goToStep(2)">
+      <span class="step-num" id="step-num-2">2</span>
+      <span class="step-text">
+        <span class="step-title">醬料・起司</span>
+        <span class="step-sub" id="step-sub-2">紅醬／白醬／青醬</span>
+      </span>
+    </button>
+    <button class="step-tab" type="button" id="step-tab-3" onclick="goToStep(3)">
+      <span class="step-num" id="step-num-3">3</span>
+      <span class="step-text">
+        <span class="step-title">選配料</span>
+        <span class="step-sub" id="step-sub-3">整片・半半</span>
+      </span>
+    </button>
+  </nav>
+
+  <!-- 3D 披薩盒：拖曳轉動、雙指／滾輪縮放、點披薩左右半邊選區 -->
+  <div id="pizza-3d">
+    <div class="scene-labels" id="scene-labels"></div>
+    <div class="scene-main-label" id="scene-main-label"></div>
+    <div class="scene-hint" id="scene-hint">👆 拖曳轉動・雙指／滾輪縮放・點披薩左右半邊選區</div>
+    <button class="btn-mini scene-reset" type="button" id="scene-reset" onclick="if (pizzaView) pizzaView.resetView()">⟲ 視角</button>
+  </div>
+
+  <!-- 各步驟操作面板 -->
+  <div class="menu-section">
+    <!-- ① 餅皮 + 尺寸 -->
+    <section class="step-panel" id="panel-1">
+      <div class="panel-head">
+        <span class="panel-title">🫓 ① 選餅皮與尺寸</span>
+        <span class="panel-hint" id="ui-crust-detail"></span>
+      </div>
+      <div class="step-body">
+        <div class="choice-grid" id="crust-grid"></div>
+        <div class="sub-label">📏 尺寸（6～14 吋），可加購蒜香奶油刷餅邊</div>
+        <div class="opt-buttons">
+          <button class="opt-btn" type="button" data-size="6" onclick="setSize(6)">6 吋<small></small></button>
+          <button class="opt-btn" type="button" data-size="9" onclick="setSize(9)">9 吋<small></small></button>
+          <button class="opt-btn" type="button" data-size="12" onclick="setSize(12)">12 吋<small></small></button>
+          <button class="opt-btn" type="button" data-size="14" onclick="setSize(14)">14 吋<small></small></button>
+          <button class="opt-btn extra-btn" type="button" id="btn-garlic" onclick="toggleGarlic()">+蒜香餅邊<small></small></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ② 醬料 + 起司量 -->
+    <section class="step-panel" id="panel-2" hidden>
+      <div class="panel-head">
+        <span class="panel-title">🍅 ② 選醬料與起司量</span>
+        <span class="panel-hint" id="ui-sauce-detail"></span>
+      </div>
+      <div class="step-body">
+        <div class="choice-grid cols-4" id="sauce-grid"></div>
+        <div class="sub-label">🧀 莫札瑞拉起司量（再點一次已選的醬料可改成不加醬）</div>
+        <div class="opt-buttons cols-4">
+          <button class="opt-btn" type="button" data-cheese="light" onclick="setCheese('light')">少起司<small></small></button>
+          <button class="opt-btn" type="button" data-cheese="normal" onclick="setCheese('normal')">正常<small></small></button>
+          <button class="opt-btn" type="button" data-cheese="double" onclick="setCheese('double')">雙倍起司<small></small></button>
+          <button class="opt-btn" type="button" data-cheese="triple" onclick="setCheese('triple')">三倍起司<small></small></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ③ 配料（整片 / 左半 / 右半） -->
+    <section class="step-panel" id="panel-3" hidden>
+      <div class="panel-head">
+        <span class="panel-title">🍄 ③ 選配料（可做半半）</span>
+        <span class="panel-hint" id="ui-topping-hint"></span>
+      </div>
+      <div class="zone-bar">
+        <button class="zone-tab" type="button" id="zone-tab-whole" onclick="selectZone('whole')">
+          <span class="zone-tab-title">🍕 整片</span>
+          <span class="zone-tab-sub" id="zone-sub-whole"></span>
+        </button>
+        <button class="zone-tab" type="button" id="zone-tab-left" onclick="selectZone('left')">
+          <span class="zone-tab-title">◐ 左半</span>
+          <span class="zone-tab-sub" id="zone-sub-left"></span>
+        </button>
+        <button class="zone-tab" type="button" id="zone-tab-right" onclick="selectZone('right')">
+          <span class="zone-tab-title">◑ 右半</span>
+          <span class="zone-tab-sub" id="zone-sub-right"></span>
+        </button>
+      </div>
+      <div class="preset-bar" id="preset-bar">
+        <span class="preset-label">⚡ 經典口味</span>
+      </div>
+      <div class="dishes-grid" id="grid-topping"></div>
+    </section>
+  </div>
+
+  <!-- 底部：組合優惠進度 + 上一步 / 下一步 / 結帳 -->
+  <div class="bottom-checkout">
+    <div class="deal-hint" id="ui-deal-hint"></div>
+    <div class="step-nav">
+      <button class="nav-back" type="button" id="btn-back" onclick="goToStep(state.step - 1)" hidden>← 上一步</button>
+      <button class="checkout-btn" type="button" id="btn-next" onclick="goNextStep()">
+        <span class="checkout-label" id="ui-next-label">下一步：醬料起司 →</span>
+        <span class="checkout-right" id="ui-checkout-btn-text">NT$ 0</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 結帳收據與找錢 Modal -->
+  <div class="modal-backdrop" id="checkout-modal" onclick="if (event.target === this) closeCheckoutModal()">
+    <div class="receipt-card" role="dialog" aria-modal="true" aria-labelledby="receipt-title">
+      <div class="receipt-header">
+        <h3 id="receipt-title">🍕 好窯手作披薩・秤重營養結帳單</h3>
+        <p>餅皮・尺寸・醬料・起司・每樣配料・重量(g)・熱量(kcal)・金額明細</p>
+      </div>
+      <div class="receipt-list" id="receipt-items"></div>
+      <div class="receipt-summary" id="receipt-summary"></div>
+
+      <div class="cash-section">
+        <div class="cash-title">💵 付現找錢試算：顧客付了多少？</div>
+        <div class="cash-btns" id="cash-btns"></div>
+        <label class="cash-custom">
+          <span>其他金額 NT$</span>
+          <input type="number" id="cash-input" inputmode="numeric" min="0" step="1" placeholder="自行輸入" oninput="setPaidCashFromInput(this.value)">
+        </label>
+        <div class="cash-result pending" id="cash-change-result"></div>
+      </div>
+
+      <button class="close-modal-btn" type="button" onclick="closeCheckoutModal()">繼續調整披薩</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. 資料庫：3 種餅皮 × 4 種尺寸、4 種醬料 × 4 段起司量、16 種配料
+ *    重量・熱量・價格都以 12 吋整片為基準，再依尺寸（面積／價格係數）與半邊換算
+ * ============================================================================
+ */
+const TAU = Math.PI * 2;
+
+// 尺寸：area 是相對 12 吋的面積比（重量・熱量用），pf 是價格係數
+const PIZZA_SIZES = {
+  6:  { inch: 6,  name: '個人', area: 0.25,   pf: 0.5,  slices: 4,  price: 99 },
+  9:  { inch: 9,  name: '小',   area: 0.5625, pf: 0.75, slices: 6,  price: 169 },
+  12: { inch: 12, name: '大',   area: 1,      pf: 1,    slices: 8,  price: 249 },
+  14: { inch: 14, name: '特大', area: 1.36,   pf: 1.25, slices: 12, price: 309 }
+};
+const SIZE_KEYS = [6, 9, 12, 14];
+const DOUGH_G_12 = 420;   // 12 吋手拍麵團重
+
+// 3 種餅皮：doughMul 麵團用量、tube 餅邊粗細、baseT 餅底厚度；palette 供縮圖與 3D 貼圖
+const CRUST_TYPES = [
+  {
+    id: 'thin', name: '義式薄脆', short: '薄脆', desc: '酥脆輕盈', doughMul: 0.65, kcalPerG: 2.75, surcharge: 0,
+    tube: 0.3, baseT: 0.16,
+    palette: { crust: '#d49a52', top: '#b8732e', light: '#ecc88e', dark: '#8a531f' }
+  },
+  {
+    id: 'hand', name: '美式手拍', short: '手拍', desc: '外酥內軟', doughMul: 1.0, kcalPerG: 2.6, surcharge: 20,
+    tube: 0.6, baseT: 0.3,
+    palette: { crust: '#dca45c', top: '#c07c34', light: '#f0d09a', dark: '#8f5a24' }
+  },
+  {
+    id: 'stuffed', name: '芝心餅邊', short: '芝心', desc: '餅邊包起司', doughMul: 1.25, kcalPerG: 2.85, surcharge: 80,
+    tube: 0.82, baseT: 0.3, stuffed: true,
+    palette: { crust: '#e0ab62', top: '#c98a3e', light: '#f4d8a6', dark: '#946026' }
+  }
+];
+
+const GARLIC_EDGE = { name: '蒜香奶油刷餅邊', short: '蒜香邊', weight: 15, kcalPerG: 6.4, price: 20 };
+
+const SAUCES = [
+  {
+    id: 'tomato', name: '番茄紅醬', short: '紅醬', desc: '義式經典', weight: 90, kcal: 60, price: 0,
+    palette: { base: '#b9321c', hi: '#d9502f', lo: '#8f2212', dot: '#6e1a0d' }
+  },
+  {
+    id: 'white', name: '奶油白醬', short: '白醬', desc: '濃郁滑順', weight: 90, kcal: 170, price: 20,
+    palette: { base: '#eee2c4', hi: '#fbf3df', lo: '#d9c9a3', dot: '#6b6152' }
+  },
+  {
+    id: 'pesto', name: '羅勒青醬', short: '青醬', desc: '松子香草', weight: 60, kcal: 260, price: 30,
+    palette: { base: '#4c7a27', hi: '#6c9c3b', lo: '#36601b', dot: '#e8d9a4' }
+  },
+  {
+    id: 'bbq', name: '美式BBQ', short: 'BBQ', desc: '煙燻甜香', weight: 80, kcal: 140, price: 20,
+    palette: { base: '#5a2311', hi: '#7c3519', lo: '#3f170a', dot: '#2c0f06' }
+  }
+];
+
+const CHEESE_BASE = { name: '莫札瑞拉起司', weight: 140, kcalPerG: 2.8 };
+const CHEESE_LEVELS = [
+  { id: 'light',  name: '少起司',   mul: 0.5, price: 0 },
+  { id: 'normal', name: '正常起司', mul: 1,   price: 0 },
+  { id: 'double', name: '雙倍起司', mul: 2,   price: 50 },
+  { id: 'triple', name: '三倍起司', mul: 3,   price: 100 }
+];
+
+// 16 種配料：piece 是每塊料在 3D 裡的大小，count 是 12 吋整片會撒幾塊
+const MEAT_TOPPINGS = [
+  { id: 'pepperoni', name: '義式臘腸', weight: 55, kcal: 270, price: 45, piece: 1.5,  count: 18 },
+  { id: 'ham',       name: '煙燻火腿', weight: 60, kcal: 80,  price: 40, piece: 1.35, count: 16 },
+  { id: 'bacon',     name: '脆培根',   weight: 45, kcal: 240, price: 45, piece: 1.7,  count: 12 },
+  { id: 'sausage',   name: '義式香腸', weight: 60, kcal: 200, price: 45, piece: 1.1,  count: 22 },
+  { id: 'chicken',   name: '燒烤雞肉', weight: 70, kcal: 115, price: 45, piece: 1.1,  count: 18 },
+  { id: 'shrimp',    name: '鮮蝦仁',   weight: 60, kcal: 60,  price: 60, piece: 1.45, count: 10 },
+  { id: 'tuna',      name: '鮪魚',     weight: 50, kcal: 95,  price: 40, piece: 1.25, count: 14 },
+  { id: 'crab',      name: '蟹肉棒',   weight: 50, kcal: 50,  price: 35, piece: 1.6,  count: 10 }
+].map(t => ({ ...t, kind: 'meat' }));
+
+const VEG_TOPPINGS = [
+  { id: 'mushroom',     name: '蘑菇片',   weight: 50, kcal: 12, price: 25, piece: 1.3,  count: 16 },
+  { id: 'green_pepper', name: '青椒圈',   weight: 40, kcal: 8,  price: 20, piece: 1.45, count: 14 },
+  { id: 'onion',        name: '紫洋蔥',   weight: 40, kcal: 16, price: 20, piece: 1.6,  count: 12 },
+  { id: 'olive',        name: '黑橄欖',   weight: 30, kcal: 35, price: 25, piece: 0.75, count: 24 },
+  { id: 'tomato_slice', name: '番茄片',   weight: 60, kcal: 11, price: 20, piece: 1.65, count: 9 },
+  { id: 'corn',         name: '甜玉米',   weight: 50, kcal: 45, price: 20, piece: 0.95, count: 26 },
+  { id: 'pineapple',    name: '鳳梨',     weight: 60, kcal: 30, price: 25, piece: 1.15, count: 16 },
+  { id: 'basil',        name: '羅勒葉',   weight: 8,  kcal: 2,  price: 15, piece: 1.4,  count: 9 }
+].map(t => ({ ...t, kind: 'veg' }));
+
+const ALL_TOPPINGS = [...MEAT_TOPPINGS, ...VEG_TOPPINGS];
+const TOPPING_MAP = Object.fromEntries(ALL_TOPPINGS.map(t => [t.id, t]));
+
+// 經典口味：一鍵套用到目前選區（整片或半邊）
+const PRESETS = [
+  { id: 'hawaiian',   name: '🍍 夏威夷',   toppings: ['ham', 'pineapple'] },
+  { id: 'margherita', name: '🌿 瑪格麗特', toppings: ['tomato_slice', 'basil'] },
+  { id: 'pepperoni',  name: '🔥 美式臘腸', toppings: ['pepperoni'] },
+  { id: 'seafood',    name: '🦐 海鮮',     toppings: ['shrimp', 'crab', 'tuna', 'green_pepper'] },
+  { id: 'bbq_chicken', name: '🍗 燒烤雞',  toppings: ['chicken', 'bacon', 'onion', 'corn'] },
+  { id: 'veggie',     name: '🥬 田園蔬菜', toppings: ['mushroom', 'green_pepper', 'onion', 'tomato_slice', 'corn'] },
+  { id: 'supreme',    name: '👑 超級總匯', toppings: ['pepperoni', 'sausage', 'mushroom', 'green_pepper', 'onion', 'olive'] }
+];
+
+const ZONE_LABELS = { whole: '整片', left: '左半', right: '右半' };
+const MAX_PER_HALF = 6;        // 每半邊最多幾種配料（整片的料兩邊都算）
+const COMBO_DISCOUNT = 50;     // 肉類 2 種 + 蔬果 2 種 的經典組合折抵
+const CASH_BILLS = [100, 500, 1000, 2000];
+
+const roundTo5 = v => Math.round(v / 5) * 5;
+const otherHalf = zone => (zone === 'left' ? 'right' : 'left');
+
+// 固定種子的亂數：同一種料每次撒的位置都一樣，換別的料時不會整盤重排
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function makeRng(seed) {
+  let a = (seed >>> 0) || 1;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * ============================================================================
+ * 2. 遊戲狀態管理與音效合成器
+ * ============================================================================
+ */
+const state = {
+  step: 1,               // 1: 餅皮尺寸 → 2: 醬料起司 → 3: 配料
+  crust: null,           // 'thin' | 'hand' | 'stuffed'，選好餅皮才能往下一步
+  size: 12,              // 6 / 9 / 12 / 14 吋
+  garlic: false,         // 是否加購蒜香奶油刷餅邊
+  sauce: null,           // null = 不加醬（白披薩）
+  cheese: 'normal',
+  zone: 'whole',         // ③ 配料目前要放的區域：whole 整片 / left 左半 / right 右半
+  toppings: [],          // [{ id, zone }]，依加入順序疊上去
+  cashChoice: null,      // 顧客付款方式：null 未選 | 'exact' 付剛好 | 面額數字 | 'custom' 自行輸入
+  customCash: null,
+  soundOn: true
+};
+
+let audioCtx = null;
+function playTone(freq = 440, type = 'sine', duration = 0.09) {
+  if (!state.soundOn) return;
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.75, audioCtx.currentTime + duration);
+    gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+
+/**
+ * ============================================================================
+ * 3. Canvas 2D 手繪引擎：16 種配料單片、餅皮與醬料縮圖、披薩表面、盒蓋印刷
+ *    同一份配料單片圖同時用在下方縮圖與 3D 披薩上的貼圖
+ * ============================================================================
+ */
+
+// 不規則的圓塊（起司、香腸碎、醬料斑）
+function blobPath(ctx, cx, cy, r, rnd, pts = 9) {
+  const ring = [];
+  for (let i = 0; i < pts; i++) {
+    const a = (i / pts) * TAU;
+    const rr = r * (0.78 + rnd() * 0.4);
+    ring.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
+  }
+  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const start = mid(ring[pts - 1], ring[0]);
+  ctx.beginPath();
+  ctx.moveTo(start[0], start[1]);
+  for (let i = 0; i < pts; i++) {
+    const p = ring[i];
+    const m = mid(p, ring[(i + 1) % pts]);
+    ctx.quadraticCurveTo(p[0], p[1], m[0], m[1]);
+  }
+  ctx.closePath();
+}
+
+// 單片配料：以 (0,0) 為中心、半徑約 10 的範圍內畫一塊
+function drawToppingPiece(ctx, id, rnd) {
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  switch (id) {
+    // 義式臘腸：邊緣微焦捲起、帶白色油花
+    case 'pepperoni': {
+      const g = ctx.createRadialGradient(-2.5, -2.5, 1, 0, 0, 10);
+      g.addColorStop(0, '#dd4a2f');
+      g.addColorStop(0.7, '#b52a1c');
+      g.addColorStop(1, '#7c1a10');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#5e140c';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 200, 176, 0.85)';
+      for (let i = 0; i < 8; i++) {
+        const a = rnd() * TAU;
+        const r = rnd() * 6.5;
+        ctx.beginPath();
+        ctx.ellipse(Math.cos(a) * r, Math.sin(a) * r, 0.8 + rnd() * 0.8, 0.6 + rnd() * 0.5, rnd() * 3, 0, TAU);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(0, 0, 6.8, 3.6, 4.6); ctx.stroke();
+      break;
+    }
+
+    // 煙燻火腿：粉嫩方片
+    case 'ham': {
+      ctx.fillStyle = '#e88f98';
+      ctx.strokeStyle = '#c9656f';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(-8.5, -7, 17, 14, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f6b8bd';
+      ctx.beginPath(); ctx.roundRect(-6.5, -5, 11, 6.5, 2.5); ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 236, 238, 0.85)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-6, 3.5); ctx.quadraticCurveTo(0, 1.5, 6, 4.2); ctx.stroke();
+      ctx.fillStyle = '#fbe1df';
+      ctx.beginPath(); ctx.roundRect(-7.6, 4.6, 15.2, 1.6, 0.8); ctx.fill();
+      break;
+    }
+
+    // 脆培根：波浪條、紅白相間的油花
+    case 'bacon': {
+      const wave = (x, off) => off + Math.sin(x * 0.75 + off * 0.2) * 1.4;
+      ctx.beginPath();
+      for (let x = -10; x <= 10; x++) ctx.lineTo(x, wave(x, -3.6));
+      for (let x = 10; x >= -10; x--) ctx.lineTo(x, wave(x, 3.6));
+      ctx.closePath();
+      ctx.fillStyle = '#a8321f';
+      ctx.fill();
+      ctx.strokeStyle = '#5c160b';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.strokeStyle = '#f3d2bd';
+      ctx.lineWidth = 1.5;
+      [-1.2, 1.6].forEach(off => {
+        ctx.beginPath();
+        for (let x = -9; x <= 9; x++) ctx.lineTo(x, wave(x, off));
+        ctx.stroke();
+      });
+      ctx.fillStyle = 'rgba(60, 16, 8, 0.55)';
+      [[-7, -2.5], [3, 2.8], [8, -1.8]].forEach(([x, y]) => {
+        ctx.beginPath(); ctx.arc(x, y, 1.1, 0, TAU); ctx.fill();
+      });
+      break;
+    }
+
+    // 義式香腸：一小撮肉碎、茴香籽
+    case 'sausage': {
+      [[-4, -2, 5.2], [4, -3, 4.6], [0, 4, 5]].forEach(([cx, cy, r]) => {
+        ctx.fillStyle = '#7d3f22';
+        blobPath(ctx, cx, cy, r, rnd); ctx.fill();
+        ctx.fillStyle = '#a65a32';
+        blobPath(ctx, cx - 1, cy - 1, r * 0.6, rnd); ctx.fill();
+      });
+      ctx.fillStyle = '#d8c48c';
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.ellipse((rnd() - 0.5) * 12, (rnd() - 0.5) * 11, 1.1, 0.5, rnd() * 3, 0, TAU);
+        ctx.fill();
+      }
+      break;
+    }
+
+    // 燒烤雞肉：雞丁帶炭烤紋
+    case 'chicken': {
+      ctx.save();
+      ctx.rotate(0.15);
+      ctx.fillStyle = '#e4b679';
+      ctx.strokeStyle = '#b07a3c';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(-7.5, -6, 15, 12, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f3d3a1';
+      ctx.beginPath(); ctx.roundRect(-5.5, -4.5, 8, 5, 2); ctx.fill();
+      ctx.strokeStyle = '#5e3512';
+      ctx.lineWidth = 1.8;
+      [[-5, -5, -1, 5], [-0.5, -5, 3.5, 5], [4, -5, 7, 3]].forEach(([x1, y1, x2, y2]) => {
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      });
+      ctx.restore();
+      break;
+    }
+
+    // 鮮蝦仁：彎成 C 字、一節一節的紋路
+    case 'shrimp': {
+      const a0 = Math.PI * 0.95;
+      const a1 = Math.PI * 2.25;
+      ctx.strokeStyle = '#f08a6a';
+      ctx.lineWidth = 6.5;
+      ctx.beginPath(); ctx.arc(0, 1, 5.5, a0, a1); ctx.stroke();
+      ctx.strokeStyle = '#fbc3ad';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(-0.4, 0.4, 5.2, a0 + 0.1, a1 - 0.2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(196, 72, 46, 0.85)';
+      ctx.lineWidth = 0.9;
+      for (let i = 1; i < 6; i++) {
+        const a = a0 + (a1 - a0) * (i / 6);
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 2.6, 1 + Math.sin(a) * 2.6);
+        ctx.lineTo(Math.cos(a) * 8.4, 1 + Math.sin(a) * 8.4);
+        ctx.stroke();
+      }
+      // 蝦尾
+      const tx = Math.cos(a1) * 5.5;
+      const ty = 1 + Math.sin(a1) * 5.5;
+      ctx.fillStyle = '#e0583b';
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx + 4.5, ty + 3.5);
+      ctx.lineTo(tx + 1, ty + 5.2);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+
+    // 鮪魚：一撮片狀魚肉
+    case 'tuna': {
+      [[-3, -2, 6, 4, 0.3], [4, 1, 5, 3.6, -0.4], [-1, 4, 5, 3.2, 0.1], [3, -4, 4, 3, 0.6]].forEach(([x, y, rx, ry, rot]) => {
+        ctx.fillStyle = '#d4b28c';
+        ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#ecdcc4';
+        ctx.beginPath(); ctx.ellipse(x - 0.8, y - 0.8, rx * 0.6, ry * 0.55, rot, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(150, 110, 80, 0.6)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(x - Math.cos(rot) * rx * 0.7, y - Math.sin(rot) * rx * 0.7);
+        ctx.lineTo(x + Math.cos(rot) * rx * 0.7, y + Math.sin(rot) * rx * 0.7);
+        ctx.stroke();
+      });
+      break;
+    }
+
+    // 蟹肉棒：白色肉條、上方一層紅
+    case 'crab': {
+      ctx.save();
+      ctx.rotate(-0.2);
+      ctx.fillStyle = '#fbf6ef';
+      ctx.strokeStyle = '#e3d6c6';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.roundRect(-9.5, -3.4, 19, 6.8, 2.5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e0412e';
+      ctx.beginPath(); ctx.roundRect(-9.5, -3.4, 19, 3, [2.5, 2.5, 0, 0]); ctx.fill();
+      ctx.strokeStyle = 'rgba(200, 180, 160, 0.7)';
+      ctx.lineWidth = 0.6;
+      [0.6, 1.8, 2.8].forEach(y => {
+        ctx.beginPath(); ctx.moveTo(-8.5, y); ctx.lineTo(8.5, y); ctx.stroke();
+      });
+      ctx.restore();
+      break;
+    }
+
+    // 蘑菇片：傘蓋＋菇柄的切面
+    case 'mushroom': {
+      ctx.beginPath();
+      ctx.moveTo(-8.5, 0);
+      ctx.bezierCurveTo(-8.5, -9, 8.5, -9, 8.5, 0);
+      ctx.quadraticCurveTo(8.5, 1.8, 3, 1.8);
+      ctx.lineTo(2.6, 7.5);
+      ctx.quadraticCurveTo(0, 8.6, -2.6, 7.5);
+      ctx.lineTo(-3, 1.8);
+      ctx.quadraticCurveTo(-8.5, 1.8, -8.5, 0);
+      ctx.closePath();
+      ctx.fillStyle = '#efe0c2';
+      ctx.fill();
+      ctx.strokeStyle = '#8c6a45';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.strokeStyle = '#c9ab82';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(-6.5, -0.5); ctx.quadraticCurveTo(0, -2.5, 6.5, -0.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-5, -3); ctx.quadraticCurveTo(0, -5, 5, -3); ctx.stroke();
+      break;
+    }
+
+    // 青椒圈：四瓣起伏的環
+    case 'green_pepper': {
+      const ring = (r0, amp) => {
+        ctx.beginPath();
+        for (let i = 0; i <= 48; i++) {
+          const a = (i / 48) * TAU;
+          const r = r0 + amp * Math.cos(a * 4);
+          ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+      };
+      ctx.strokeStyle = '#2c7a2c';
+      ctx.lineWidth = 2.8;
+      ring(7.2, 1.1); ctx.stroke();
+      ctx.strokeStyle = '#7cc65a';
+      ctx.lineWidth = 1;
+      ring(6.4, 1.0); ctx.stroke();
+      break;
+    }
+
+    // 紫洋蔥：不完整的洋蔥圈
+    case 'onion': {
+      ctx.strokeStyle = '#f6edf6';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, 8, 0.2 * Math.PI, 1.6 * Math.PI); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 4.8, 0.9 * Math.PI, 2.3 * Math.PI); ctx.stroke();
+      ctx.strokeStyle = '#a565b8';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.arc(0, 0, 9.2, 0.2 * Math.PI, 1.6 * Math.PI); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 6, 0.9 * Math.PI, 2.3 * Math.PI); ctx.stroke();
+      break;
+    }
+
+    // 黑橄欖：中空的黑色圈
+    case 'olive': {
+      ctx.strokeStyle = '#1d1719';
+      ctx.lineWidth = 4.6;
+      ctx.beginPath(); ctx.arc(0, 0, 5.7, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = 'rgba(140, 128, 132, 0.8)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(0, 0, 6, 3.6, 4.6); ctx.stroke();
+      break;
+    }
+
+    // 番茄片：果肉、果膠與籽
+    case 'tomato_slice': {
+      ctx.fillStyle = '#c8321f';
+      ctx.beginPath(); ctx.arc(0, 0, 9.2, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#e4553b';
+      ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.fill();
+      for (let i = 0; i < 4; i++) {
+        const a = i * (Math.PI / 2) + 0.4;
+        const x = Math.cos(a) * 4.3;
+        const y = Math.sin(a) * 4.3;
+        ctx.fillStyle = 'rgba(247, 168, 84, 0.9)';
+        ctx.beginPath(); ctx.ellipse(x, y, 2.9, 2.0, a, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        [[-0.8, 0], [0.8, 0.3]].forEach(([dx, dy]) => {
+          ctx.beginPath(); ctx.ellipse(x + dx, y + dy, 0.7, 0.45, a, 0, TAU); ctx.fill();
+        });
+      }
+      ctx.fillStyle = '#f07a62';
+      ctx.beginPath(); ctx.arc(0, 0, 1.8, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#9c1f12';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, 0, 9.2, 0, TAU); ctx.stroke();
+      break;
+    }
+
+    // 甜玉米：一小撮玉米粒
+    case 'corn': {
+      [[-3.6, -2.6], [2.6, -3.6], [3.6, 2.6], [-2.6, 3.6], [0, 0]].forEach(([x, y]) => {
+        ctx.fillStyle = '#f2bd2c';
+        ctx.strokeStyle = '#c98d12';
+        ctx.lineWidth = 0.6;
+        ctx.beginPath(); ctx.roundRect(x - 2.6, y - 2.9, 5.2, 5.8, 1.8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fde58a';
+        ctx.beginPath(); ctx.roundRect(x - 1.6, y - 2, 2.2, 2.6, 1); ctx.fill();
+      });
+      break;
+    }
+
+    // 鳳梨：扇形果肉、纖維紋
+    case 'pineapple': {
+      ctx.beginPath();
+      ctx.moveTo(-7.5, -6);
+      ctx.lineTo(7.5, -6);
+      ctx.lineTo(5, 6);
+      ctx.lineTo(-5, 6);
+      ctx.closePath();
+      ctx.fillStyle = '#f6cf4a';
+      ctx.fill();
+      ctx.strokeStyle = '#d89c1c';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.strokeStyle = '#fcec9e';
+      ctx.lineWidth = 0.9;
+      [-5, -2.5, 0, 2.5, 5].forEach(x => {
+        ctx.beginPath(); ctx.moveTo(x, -5); ctx.lineTo(x * 0.65, 5); ctx.stroke();
+      });
+      ctx.fillStyle = '#e0a925';
+      ctx.fillRect(-7, -6, 14, 1.6);
+      break;
+    }
+
+    // 羅勒葉：亮綠葉片、葉脈
+    case 'basil': {
+      ctx.save();
+      ctx.rotate(-0.5);
+      const g = ctx.createLinearGradient(0, -7, 0, 7);
+      g.addColorStop(0, '#2f6e2a');
+      g.addColorStop(1, '#4f9a3a');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(-9.5, 0);
+      ctx.quadraticCurveTo(-2, -7.5, 9.5, 0);
+      ctx.quadraticCurveTo(-2, 7.5, -9.5, 0);
+      ctx.fill();
+      ctx.strokeStyle = '#9ccc80';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(-8.5, 0); ctx.quadraticCurveTo(0, -0.6, 8.5, 0); ctx.stroke();
+      ctx.lineWidth = 0.6;
+      [-4, 0, 4].forEach(x => {
+        ctx.beginPath(); ctx.moveTo(x, -0.3); ctx.lineTo(x + 2.4, -3.4); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, 0.2); ctx.lineTo(x + 2.4, 3.2); ctx.stroke();
+      });
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(-5, -2.5); ctx.quadraticCurveTo(0, -4.4, 4, -2.8); ctx.stroke();
+      ctx.restore();
+      break;
+    }
+  }
+}
+
+// 用 best-candidate 撒點：分布均勻又不會規則到像格子
+function scatterPoints(count, rx, ry, rnd, accept = () => true) {
+  const pts = [];
+  let guard = 0;
+  while (pts.length < count && guard++ < count * 40) {
+    let best = null;
+    let bestD = -1;
+    for (let k = 0; k < 14; k++) {
+      const a = rnd() * TAU;
+      const r = Math.sqrt(rnd());
+      const p = { x: Math.cos(a) * r * rx, y: Math.sin(a) * r * ry };
+      if (!accept(p)) continue;
+      let dmin = Infinity;
+      for (const q of pts) {
+        const dd = (q.x - p.x) ** 2 + (q.y - p.y) ** 2;
+        if (dd < dmin) dmin = dd;
+      }
+      if (dmin > bestD) {
+        bestD = dmin;
+        best = p;
+      }
+    }
+    if (best) pts.push(best);
+  }
+  return pts;
+}
+
+// 配料縮圖：一小塊紅醬起司底，上面撒幾片料
+function drawToppingThumb(ctx, t) {
+  ctx.fillStyle = 'rgba(185, 50, 28, 0.6)';
+  ctx.beginPath(); ctx.ellipse(0, 2, 35, 20, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(247, 216, 134, 0.92)';
+  ctx.beginPath(); ctx.ellipse(0, 1, 31, 17.5, 0, 0, TAU); ctx.fill();
+
+  const rnd = makeRng(hashStr('thumb|' + t.id));
+  const n = t.piece < 1 ? 9 : t.piece < 1.4 ? 6 : 5;
+  const s = t.piece * 0.6;
+  scatterPoints(n, 23, 11, rnd)
+    .sort((a, b) => a.y - b.y)
+    .forEach(p => {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(s, s * 0.82);
+      ctx.rotate(rnd() * TAU);
+      drawToppingPiece(ctx, t.id, rnd);
+      ctx.restore();
+    });
+}
+
+// 餅皮縮圖：側面看得出厚度，芝心的餅邊會冒出起司
+function drawCrustThumb(ctx, type) {
+  const p = type.palette;
+  const cfg = { thin: { th: 2.5, rim: 3.4, spots: 22 }, hand: { th: 5, rim: 6.5, spots: 14 }, stuffed: { th: 6, rim: 8.5, spots: 12 } }[type.id];
+  const rx = 36;
+  const ry = 21;
+  const cy = -2;
+  const rnd = makeRng(hashStr('crust-thumb|' + type.id));
+
+  ctx.fillStyle = p.dark;
+  ctx.beginPath(); ctx.ellipse(0, cy + cfg.th, rx, ry, 0, 0, TAU); ctx.fill();
+  const g = ctx.createRadialGradient(-10, -10, 4, 0, cy, rx);
+  g.addColorStop(0, p.light);
+  g.addColorStop(1, p.top);
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(0, cy, rx, ry, 0, 0, TAU); ctx.fill();
+
+  ctx.fillStyle = '#b8321f';
+  ctx.beginPath(); ctx.ellipse(0, cy, rx - cfg.rim, ry - cfg.rim * 0.6, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#f7d886';
+  ctx.beginPath(); ctx.ellipse(0, cy, rx - cfg.rim - 3, ry - cfg.rim * 0.6 - 2, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(196, 122, 40, 0.6)';
+  for (let i = 0; i < 7; i++) {
+    ctx.beginPath(); ctx.arc((rnd() - 0.5) * 40, cy + (rnd() - 0.5) * 18, 1.2 + rnd() * 1.4, 0, TAU); ctx.fill();
+  }
+
+  // 餅邊烤色斑點
+  ctx.fillStyle = 'rgba(120, 64, 20, 0.45)';
+  for (let i = 0; i < cfg.spots; i++) {
+    const a = rnd() * TAU;
+    ctx.beginPath();
+    ctx.ellipse(Math.cos(a) * (rx - cfg.rim / 2), cy + Math.sin(a) * (ry - cfg.rim * 0.3), 1.6, 1, a, 0, TAU);
+    ctx.fill();
+  }
+
+  if (type.stuffed) {
+    [0.3, 0.5, 0.7].forEach(k => {
+      const a = Math.PI * k;
+      const x = Math.cos(a) * (rx - cfg.rim * 0.45);
+      const y = cy + Math.sin(a) * (ry - cfg.rim * 0.25);
+      ctx.fillStyle = '#ffd95a';
+      ctx.beginPath(); ctx.ellipse(x, y + 1, 4.2, 2.6, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff1b0';
+      ctx.beginPath(); ctx.ellipse(x - 1, y, 1.8, 1, 0, 0, TAU); ctx.fill();
+    });
+  }
+
+  [[-12, -6], [9, -9], [3, 3]].forEach(([x, y]) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(0.5, 0.42);
+    drawToppingPiece(ctx, 'pepperoni', rnd);
+    ctx.restore();
+  });
+}
+
+// 醬料縮圖：麵皮上抹開一圈醬
+function drawSauceThumb(ctx, sauce) {
+  const p = sauce.palette;
+  const rnd = makeRng(hashStr('sauce-thumb|' + sauce.id));
+  ctx.fillStyle = '#d9b075';
+  ctx.beginPath(); ctx.ellipse(0, 2, 36, 21, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#efcf98';
+  ctx.beginPath(); ctx.ellipse(-1, 0, 34, 19.5, 0, 0, TAU); ctx.fill();
+
+  ctx.fillStyle = p.base;
+  ctx.beginPath();
+  for (let i = 0; i <= 60; i++) {
+    const a = (i / 60) * TAU;
+    const rr = 1 + 0.06 * Math.sin(a * 5 + 1) + 0.03 * Math.sin(a * 11);
+    ctx.lineTo(Math.cos(a) * 28 * rr, Math.sin(a) * 15.5 * rr);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = p.hi;
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let t = 0; t < Math.PI * 3.2; t += 0.1) {
+    const r = 2 + t * 2.2;
+    ctx.lineTo(Math.cos(t) * r, Math.sin(t) * r * 0.55);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = p.dot;
+  for (let i = 0; i < 14; i++) {
+    ctx.beginPath(); ctx.arc((rnd() - 0.5) * 44, (rnd() - 0.5) * 22, 0.7 + rnd() * 0.6, 0, TAU); ctx.fill();
+  }
+
+  if (sauce.id === 'tomato') {
+    ctx.save(); ctx.translate(14, -5); ctx.scale(0.55, 0.5); drawToppingPiece(ctx, 'basil', rnd); ctx.restore();
+  } else if (sauce.id === 'white') {
+    ctx.fillStyle = '#3f8a2e';
+    [[-10, -3], [6, 5], [12, -4], [-3, 6]].forEach(([x, y]) => {
+      ctx.beginPath(); ctx.ellipse(x, y, 1.4, 0.8, rnd() * 3, 0, TAU); ctx.fill();
+    });
+  } else if (sauce.id === 'pesto') {
+    ctx.fillStyle = '#f1e2b3';
+    [[-9, -4], [7, 4], [12, -3], [-2, 6]].forEach(([x, y]) => {
+      ctx.beginPath(); ctx.ellipse(x, y, 2.4, 1.3, rnd() * 3, 0, TAU); ctx.fill();
+    });
+  } else {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.ellipse(-4, -3, 16, 7, -0.15, 3.5, 4.6); ctx.stroke();
+  }
+}
+
+// 縮圖入口：id 為 crust_* / sauce_* / 配料 id
+function drawPizzaArt(ctx, id, w, h) {
+  ctx.save();
+  ctx.clearRect(0, 0, w, h);
+  ctx.translate(w / 2, h / 2);
+  const scale = Math.min(w / 96, h / 72);
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+  ctx.beginPath(); ctx.ellipse(0, 6, 38, 22, 0, 0, TAU); ctx.fill();
+
+  if (id.startsWith('crust_')) {
+    drawCrustThumb(ctx, CRUST_TYPES.find(t => 'crust_' + t.id === id));
+  } else if (id.startsWith('sauce_')) {
+    drawSauceThumb(ctx, SAUCES.find(s => 'sauce_' + s.id === id));
+  } else if (TOPPING_MAP[id]) {
+    drawToppingThumb(ctx, TOPPING_MAP[id]);
+  }
+  ctx.restore();
+}
+
+// 披薩表面（醬 + 起司 + 烤焦斑點 + 切線），貼在 3D 披薩的頂面
+function drawPizzaTop(ctx, S, sauce, cheese, slices) {
+  const c = S / 2;
+  const R = S / 2;
+  const rnd = makeRng(hashStr(`${sauce ? sauce.id : 'none'}|${cheese.id}|${slices}`));
+  const inDisk = (spread) => {
+    const a = rnd() * TAU;
+    const d = Math.sqrt(rnd()) * R * spread;
+    return [c + Math.cos(a) * d, c + Math.sin(a) * d];
+  };
+
+  ctx.clearRect(0, 0, S, S);
+  ctx.fillStyle = '#e6c38b';
+  ctx.beginPath(); ctx.arc(c, c, R, 0, TAU); ctx.fill();
+
+  if (sauce) {
+    const p = sauce.palette;
+    ctx.fillStyle = p.base;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const a = (i / 140) * TAU;
+      const rr = R * (0.935 + 0.02 * Math.sin(a * 7 + 1) + 0.012 * Math.sin(a * 19));
+      ctx.lineTo(c + Math.cos(a) * rr, c + Math.sin(a) * rr);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 0.35;
+    for (let i = 0; i < 90; i++) {
+      const [x, y] = inDisk(0.88);
+      ctx.fillStyle = rnd() < 0.5 ? p.hi : p.lo;
+      blobPath(ctx, x, y, 8 + rnd() * 14, rnd); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = p.dot;
+    for (let i = 0; i < 70; i++) {
+      const [x, y] = inDisk(0.9);
+      ctx.beginPath(); ctx.ellipse(x, y, 1.2 + rnd() * 1.2, 0.8 + rnd() * 0.6, rnd() * 3, 0, TAU); ctx.fill();
+    }
+  }
+
+  // 莫札瑞拉起司：量越多越鋪滿、烤焦斑點越多
+  const cfg = {
+    light:  { n: 45,  spread: 0.78, r: [12, 22], browns: 6 },
+    normal: { n: 95,  spread: 0.84, r: [14, 28], browns: 14 },
+    double: { n: 150, spread: 0.87, r: [16, 32], browns: 30 },
+    triple: { n: 210, spread: 0.89, r: [18, 36], browns: 48 }
+  }[cheese.id];
+  for (let i = 0; i < cfg.n; i++) {
+    const [x, y] = inDisk(cfg.spread);
+    ctx.fillStyle = rnd() < 0.5 ? '#f8dc8f' : '#f6d27c';
+    blobPath(ctx, x, y, cfg.r[0] + rnd() * (cfg.r[1] - cfg.r[0]), rnd); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255, 243, 205, 0.8)';
+  for (let i = 0; i < cfg.n * 0.6; i++) {
+    const [x, y] = inDisk(cfg.spread * 0.95);
+    blobPath(ctx, x, y, (cfg.r[0] + rnd() * (cfg.r[1] - cfg.r[0])) * 0.4, rnd); ctx.fill();
+  }
+  for (let i = 0; i < cfg.browns; i++) {
+    const [x, y] = inDisk(cfg.spread * 0.95);
+    const r = 4 + rnd() * 6;
+    ctx.fillStyle = 'rgba(196, 122, 40, 0.55)';
+    blobPath(ctx, x, y, r, rnd); ctx.fill();
+    ctx.fillStyle = 'rgba(140, 72, 20, 0.5)';
+    ctx.beginPath(); ctx.arc(x, y, r * 0.35, 0, TAU); ctx.fill();
+  }
+
+  // 切線
+  ctx.strokeStyle = 'rgba(95, 50, 20, 0.38)';
+  ctx.lineWidth = 3;
+  for (let i = 0; i < slices; i++) {
+    const a = (i / slices) * TAU + 0.2;
+    ctx.beginPath();
+    ctx.moveTo(c, c);
+    ctx.lineTo(c + Math.cos(a) * R, c + Math.sin(a) * R);
+    ctx.stroke();
+  }
+}
+
+// 披薩盒上蓋內側的印刷
+function drawLidPrint(ctx, S) {
+  const rnd = makeRng(20261127);
+  const c = S / 2;
+  ctx.fillStyle = '#d2ad74';
+  ctx.fillRect(0, 0, S, S);
+  for (let i = 0; i < 900; i++) {
+    ctx.fillStyle = rnd() < 0.5 ? 'rgba(120, 80, 40, 0.07)' : 'rgba(255, 240, 210, 0.08)';
+    ctx.fillRect(rnd() * S, rnd() * S, 1 + rnd() * 12, 1);
+  }
+
+  ctx.strokeStyle = 'rgba(150, 40, 25, 0.5)';
+  ctx.lineWidth = 4;
+  ctx.setLineDash([14, 10]);
+  ctx.beginPath(); ctx.arc(c, c, S * 0.43, 0, TAU); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = '#b8321f';
+  ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.arc(c, c, S * 0.36, 0, TAU); ctx.stroke();
+
+  // 一片披薩圖示
+  ctx.save();
+  ctx.translate(c, c - S * 0.07);
+  const k = S / 512;
+  ctx.scale(k, k);
+  ctx.fillStyle = '#f2c14e';
+  ctx.beginPath(); ctx.moveTo(-40, -30); ctx.lineTo(40, -30); ctx.lineTo(0, 46); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#b9772e';
+  ctx.beginPath(); ctx.roundRect(-46, -42, 92, 16, 8); ctx.fill();
+  ctx.fillStyle = '#b8321f';
+  [[-16, -12], [14, -10], [0, 14]].forEach(([x, y]) => {
+    ctx.beginPath(); ctx.arc(x, y, 7.5, 0, TAU); ctx.fill();
+  });
+  ctx.restore();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#6b3d1a';
+  ctx.font = `900 ${Math.round(S * 0.05)}px 'Noto Sans TC', sans-serif`;
+  ctx.fillText('好窯手作', c, c - S * 0.235);
+  ctx.fillStyle = '#b8321f';
+  ctx.font = `900 ${Math.round(S * 0.12)}px 'Playfair Display', Georgia, serif`;
+  ctx.fillText('PIZZA', c, c + S * 0.135);
+  ctx.font = `700 ${Math.round(S * 0.038)}px 'Noto Sans TC', sans-serif`;
+  ctx.fillText('HOT & FRESH ・ 現烤出爐', c, c + S * 0.235);
+}
+
+/**
+ * ============================================================================
+ * 4. Three.js 立體牛皮紙披薩盒（單指 / 滑鼠拖曳轉動，雙指 / 滾輪縮放）
+ *    - 盒子跟著披薩尺寸縮放，6 吋跟 14 吋放在一起差很多
+ *    - 餅邊是甜甜圈形、餅面貼上醬料起司圖，配料一片一片撒上去
+ *    - 半半披薩：配料只撒在左半或右半
+ * ============================================================================
+ */
+let pizzaView = null;
+
+const PIZZA_UNIT = 0.66;   // 每 1 吋直徑對應的半徑長度（3D 單位）
+const BOX = { w: 20, h: 2.6, wall: 0.2, floor: 0.15 };
+
+function boxScaleFor(inch) {
+  return (inch * PIZZA_UNIT * 2 + 1.5) / (14 * PIZZA_UNIT * 2 + 1.5);
+}
+
+// 披薩各部位尺寸：R 外徑、tube 餅邊粗細、Rt 餅面半徑、surfaceY 餅面高度
+function pizzaDims(type, inch) {
+  const R = inch * PIZZA_UNIT;
+  const y0 = BOX.floor * boxScaleFor(inch);
+  return {
+    R,
+    tube: type.tube,
+    baseT: type.baseT,
+    Rt: R - type.tube * 1.55,
+    y0,
+    surfaceY: y0 + type.baseT + 0.012,
+    rimTop: y0 + type.tube * 1.6
+  };
+}
+
+function easeOutBounce(x) {
+  const n1 = 7.5625;
+  const d1 = 2.75;
+  if (x < 1 / d1) return n1 * x * x;
+  if (x < 2 / d1) return n1 * (x -= 1.5 / d1) * x + 0.75;
+  if (x < 2.5 / d1) return n1 * (x -= 2.25 / d1) * x + 0.9375;
+  return n1 * (x -= 2.625 / d1) * x + 0.984375;
+}
+
+function easeOutCubic(x) {
+  return 1 - Math.pow(1 - x, 3);
+}
+
+function easeOutBack(x) {
+  const c1 = 1.4;
+  return 1 + (c1 + 1) * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+}
+
+// ---------- 幾何與材質（都有快取，換料時不重建） ----------
+
+const geoCache = {};
+function cachedGeo(key, make) {
+  if (!geoCache[key]) geoCache[key] = make();
+  return geoCache[key];
+}
+
+function canvasTexture(cvs) {
+  const tex = new THREE.CanvasTexture(cvs);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+// 單片配料的小丘：中間微微隆起，貼圖外圍透明處挖掉
+function getPieceGeometry() {
+  return cachedGeo('piece', () => {
+    const geo = new THREE.PlaneGeometry(1, 1, 12, 12);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const k = 1 - (x * x + z * z) / (0.48 * 0.48);
+      pos.setY(i, k > 0 ? 0.025 + 0.075 * Math.sqrt(k) : 0);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  });
+}
+
+const pieceMatCache = {};
+function getPieceMaterial(id) {
+  if (!pieceMatCache[id]) {
+    const S = 128;
+    const cvs = document.createElement('canvas');
+    cvs.width = S;
+    cvs.height = S;
+    const ctx = cvs.getContext('2d');
+    ctx.translate(S / 2, S / 2);
+    ctx.scale(S / 21.5, S / 21.5);
+    drawToppingPiece(ctx, id, makeRng(hashStr('piece|' + id)));
+    pieceMatCache[id] = new THREE.MeshStandardMaterial({
+      map: canvasTexture(cvs),
+      alphaTest: 0.45,
+      roughness: id === 'olive' || id === 'pepperoni' ? 0.42 : 0.62,
+      side: THREE.DoubleSide
+    });
+  }
+  return pieceMatCache[id];
+}
+
+// 餅邊貼圖：上緣烤得最金黃，內側偏白；可無縫拼接
+const crustMatCache = {};
+function getCrustMaterial(type, garlic) {
+  const key = type.id + (garlic ? '+garlic' : '');
+  if (!crustMatCache[key]) {
+    const W = 256;
+    const H = 64;
+    const cvs = document.createElement('canvas');
+    cvs.width = W;
+    cvs.height = H;
+    const ctx = cvs.getContext('2d');
+    const p = type.palette;
+    const rnd = makeRng(hashStr('crust|' + key));
+    const tiled = (x, y, draw) => {
+      [-W, 0, W].forEach(dx => [-H, 0, H].forEach(dy => draw(x + dx, y + dy)));
+    };
+
+    // 環面貼圖的 v：canvas 由上到下 = 外緣 → 底 → 內側 → 頂 → 外緣
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, p.crust);
+    g.addColorStop(0.25, p.dark);
+    g.addColorStop(0.5, p.light);
+    g.addColorStop(0.75, p.top);
+    g.addColorStop(1, p.crust);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    const spotCols = ['rgba(110, 58, 18, 0.35)', 'rgba(255, 236, 190, 0.4)', 'rgba(150, 82, 28, 0.3)'];
+    for (let i = 0; i < 170; i++) {
+      const x = rnd() * W;
+      const y = rnd() * H;
+      const rx = 2 + rnd() * 7;
+      const ry = 1 + rnd() * 3;
+      const col = spotCols[Math.floor(rnd() * spotCols.length)];
+      tiled(x, y, (gx, gy) => {
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.ellipse(gx, gy, rx, ry, 0, 0, TAU); ctx.fill();
+      });
+    }
+    if (garlic) {
+      ctx.fillStyle = 'rgba(255, 200, 80, 0.16)';
+      ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 90; i++) {
+        const x = rnd() * W;
+        const y = H * (0.55 + rnd() * 0.4);
+        const green = rnd() < 0.7;
+        tiled(x, y, (gx, gy) => {
+          ctx.fillStyle = green ? '#3f7d2a' : '#f6e7b0';
+          ctx.beginPath(); ctx.ellipse(gx, gy, 1.4, 0.9, 0, 0, TAU); ctx.fill();
+        });
+      }
+    }
+
+    const tex = canvasTexture(cvs);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(10, 1);
+    crustMatCache[key] = new THREE.MeshStandardMaterial({ map: tex, roughness: garlic ? 0.34 : 0.8 });
+  }
+  return crustMatCache[key];
+}
+
+const baseMatCache = {};
+function getBaseMaterial(type) {
+  if (!baseMatCache[type.id]) {
+    baseMatCache[type.id] = new THREE.MeshStandardMaterial({ color: type.palette.dark, roughness: 0.85 });
+  }
+  return baseMatCache[type.id];
+}
+
+let cheeseOozeMat = null;
+function getCheeseOozeMaterial() {
+  if (!cheeseOozeMat) cheeseOozeMat = new THREE.MeshStandardMaterial({ color: '#f7d774', roughness: 0.38 });
+  return cheeseOozeMat;
+}
+
+const topMatCache = {};
+function getTopMaterial(sauceId, cheeseId, slices) {
+  const key = `${sauceId || 'none'}|${cheeseId}|${slices}`;
+  if (!topMatCache[key]) {
+    const S = 512;
+    const cvs = document.createElement('canvas');
+    cvs.width = S;
+    cvs.height = S;
+    drawPizzaTop(
+      cvs.getContext('2d'), S,
+      SAUCES.find(s => s.id === sauceId) || null,
+      CHEESE_LEVELS.find(c => c.id === cheeseId),
+      slices
+    );
+    topMatCache[key] = new THREE.MeshStandardMaterial({ map: canvasTexture(cvs), roughness: 0.5 });
+  }
+  return topMatCache[key];
+}
+
+// 一種配料放在某區域：用 InstancedMesh 一次畫完所有片數
+const toppingMeshCache = {};
+function getToppingMesh(t, zone, type, sizeKey, d) {
+  const key = `${t.id}|${zone}|${type.id}|${sizeKey}`;
+  if (toppingMeshCache[key]) return toppingMeshCache[key];
+
+  const size = PIZZA_SIZES[sizeKey];
+  const count = Math.max(2, Math.round(t.count * size.area * (zone === 'whole' ? 1 : 0.5)));
+  const rnd = makeRng(hashStr(key));
+  const rMax = d.Rt - t.piece * 0.45;
+  const gap = 0.12 + t.piece * 0.4;
+  const accept = zone === 'whole' ? undefined
+    : zone === 'left' ? p => p.x < -gap
+    : p => p.x > gap;
+  const pts = scatterPoints(count, rMax, rMax, rnd, accept);
+
+  const mesh = new THREE.InstancedMesh(getPieceGeometry(), getPieceMaterial(t.id), pts.length);
+  const dummy = new THREE.Object3D();
+  pts.forEach((p, i) => {
+    dummy.position.set(p.x, rnd() * 0.012, p.y);
+    dummy.rotation.set(0, rnd() * TAU, 0);
+    const s = t.piece * (0.9 + rnd() * 0.2);
+    dummy.scale.set(s, s * 0.8, s);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  toppingMeshCache[key] = mesh;
+  return mesh;
+}
+
+// 3D 畫面底部的合計標籤文字
+function getMainLabelText() {
+  const crust = getCrustInfo();
+  if (!crust) return '🍕 請先選餅皮（薄脆／手拍／芝心）';
+  const totals = calculateTotals();
+  const slices = crust.size.slices;
+  return `🍕 ${crust.size.inch}吋${crust.type.short}・切 ${slices} 片 ｜ 每片 ≈ ${Math.round(totals.totalWeight / slices)}g · ${Math.round(totals.totalKcal / slices)}kcal`;
+}
+
+class Pizza3D {
+  constructor(container) {
+    this.container = container;
+    this.labelLayer = document.getElementById('scene-labels');
+    this.mainLabel = document.getElementById('scene-main-label');
+    this.hint = document.getElementById('scene-hint');
+    this.size = { w: 1, h: 1 };
+    this.tweens = [];
+    this.camTween = null;
+    this.tmpVec = new THREE.Vector3();
+    this.homeDir = new THREE.Vector3(-4, 26, 18).normalize();
+    this.boxScaleTarget = boxScaleFor(state.size);
+    this.dims = null;
+    this.hlCache = {};
+
+    // 渲染器 / 場景 / 相機
+    const renderer = this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.prepend(renderer.domElement);
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(35, 1, 0.5, 200);
+
+    // 轉動控制：不給平移，限制不能轉到桌面底下
+    const controls = this.controls = new OrbitControls(this.camera, renderer.domElement);
+    controls.target.set(0, 0.6, 1.2);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.enablePan = false;
+    controls.rotateSpeed = 0.5;
+    controls.minDistance = 12;
+    controls.maxDistance = 60;
+    controls.minPolarAngle = 0.12;
+    controls.maxPolarAngle = 1.38;
+    controls.addEventListener('start', () => {
+      this.camTween = null;
+      this.hint.classList.add('hide');
+    });
+
+    this.buildLights();
+    this.buildBox();
+    this.buildLabels();
+
+    this.hlMat = new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.9, depthWrite: false });
+    this.hlFillMat = new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.14, depthWrite: false });
+    this.highlightGroup = new THREE.Group();
+    this.scene.add(this.highlightGroup);
+
+    this.pizzaGroup = new THREE.Group();
+    this.scene.add(this.pizzaGroup);
+
+    this.setupPicking();
+    this.resize();
+    this.resetView(false);
+    new ResizeObserver(() => this.resize()).observe(container);
+
+    this.refresh();
+    renderer.setAnimationLoop(now => this.tick(now));
+    setTimeout(() => this.hint.classList.add('hide'), 6000);
+  }
+
+  buildLights() {
+    this.scene.add(new THREE.HemisphereLight(0xfff4e6, 0x2a1a10, 1.6));
+
+    const sun = new THREE.DirectionalLight(0xffe8cc, 2.4);
+    sun.position.set(-9, 22, 13);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    const sc = sun.shadow.camera;
+    sc.left = -17; sc.right = 17; sc.top = 17; sc.bottom = -17;
+    sc.near = 1; sc.far = 60;
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.03;
+    this.scene.add(sun);
+  }
+
+  buildBox() {
+    const kraft = new THREE.MeshStandardMaterial({ color: 0xc89f66, roughness: 0.9 });
+    const kraftInner = new THREE.MeshStandardMaterial({ color: 0xe6cfa3, roughness: 0.95 });
+    const edgeMat = new THREE.LineBasicMaterial({ color: 0x9a7444 });
+    const box = this.box = new THREE.Group();
+    box.scale.setScalar(this.boxScaleTarget);
+    this.scene.add(box);
+
+    // 紙板方塊 + 細折線邊框
+    const addBlock = (w, h, d, x, y, z, mat = kraft, parent = box) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), edgeMat));
+      parent.add(mesh);
+      return mesh;
+    };
+
+    const { w, h, wall, floor } = BOX;
+    const d = w;
+
+    // 深色木桌圓台（不跟著盒子縮放）
+    const plate = new THREE.Mesh(
+      new THREE.CylinderGeometry(16.8, 17.3, 0.6, 72),
+      new THREE.MeshStandardMaterial({ color: 0x2b211b, roughness: 0.6, metalness: 0.05 })
+    );
+    plate.position.y = -0.3;
+    plate.receiveShadow = true;
+    this.scene.add(plate);
+
+    // 盒底 + 前後左右四面牆
+    addBlock(w, floor, d, 0, floor / 2, 0, kraftInner);
+    addBlock(w, h, wall, 0, h / 2, d / 2 - wall / 2);
+    addBlock(w, h, wall, 0, h / 2, -d / 2 + wall / 2);
+    addBlock(wall, h, d - wall * 2, -w / 2 + wall / 2, h / 2, 0);
+    addBlock(wall, h, d - wall * 2, w / 2 - wall / 2, h / 2, 0);
+
+    // 掀開的上蓋：以盒子後緣為轉軸往後打開，內側有印刷
+    const hinge = new THREE.Group();
+    hinge.position.set(0, h, -d / 2);
+    hinge.rotation.x = -THREE.MathUtils.degToRad(108);
+    box.add(hinge);
+    addBlock(w, 0.14, d, 0, 0.07, d / 2, kraft, hinge);
+    addBlock(w, 0.9, 0.14, 0, -0.38, d, kraft, hinge);
+
+    const S = 512;
+    const cvs = document.createElement('canvas');
+    cvs.width = S;
+    cvs.height = S;
+    drawLidPrint(cvs.getContext('2d'), S);
+    const lidTex = canvasTexture(cvs);
+    const printGeo = new THREE.PlaneGeometry(w - 1.4, d - 1.4);
+    printGeo.rotateX(Math.PI / 2);
+    const print = new THREE.Mesh(printGeo, new THREE.MeshStandardMaterial({ map: lidTex, roughness: 0.9 }));
+    print.position.set(0, -0.01, d / 2);
+    print.receiveShadow = true;
+    hinge.add(print);
+
+    // 字型載入完再重畫一次，印刷字才會是正確字體
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        drawLidPrint(cvs.getContext('2d'), S);
+        lidTex.needsUpdate = true;
+      });
+    }
+  }
+
+  // 選區呼吸燈：整片是一圈光環，半邊是半圈 + 中線
+  buildHighlightSet(d) {
+    const ringY = d.rimTop + 0.06;
+    const fillY = d.surfaceY + 0.05;
+
+    const whole = new THREE.Group();
+    const ringGeo = new THREE.TorusGeometry(d.R + 0.12, 0.09, 8, 128);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ring = new THREE.Mesh(ringGeo, this.hlMat);
+    ring.position.y = ringY;
+    whole.add(ring);
+    const fillGeo = new THREE.CircleGeometry(d.Rt, 96);
+    fillGeo.rotateX(-Math.PI / 2);
+    const fill = new THREE.Mesh(fillGeo, this.hlFillMat);
+    fill.position.y = fillY;
+    whole.add(fill);
+
+    const right = new THREE.Group();
+    const halfRingGeo = new THREE.TorusGeometry(d.R + 0.12, 0.09, 8, 64, Math.PI);
+    halfRingGeo.rotateX(-Math.PI / 2);
+    halfRingGeo.rotateY(-Math.PI / 2);
+    const halfRing = new THREE.Mesh(halfRingGeo, this.hlMat);
+    halfRing.position.y = ringY;
+    right.add(halfRing);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, (d.R + 0.12) * 2), this.hlMat);
+    bar.position.y = ringY;
+    right.add(bar);
+    const halfFillGeo = new THREE.CircleGeometry(d.Rt, 48, -Math.PI / 2, Math.PI);
+    halfFillGeo.rotateX(-Math.PI / 2);
+    const halfFill = new THREE.Mesh(halfFillGeo, this.hlFillMat);
+    halfFill.position.y = fillY;
+    right.add(halfFill);
+
+    const left = right.clone();
+    left.rotation.y = Math.PI;
+
+    return { whole, left, right };
+  }
+
+  buildLabels() {
+    const make = () => {
+      const el = document.createElement('div');
+      el.className = 'scene-tag';
+      el.innerHTML = '<span class="scene-tag-name"></span><span class="scene-tag-meta"></span>';
+      this.labelLayer.appendChild(el);
+      return { el, name: el.firstChild, meta: el.lastChild };
+    };
+    this.zoneTags = { left: make(), right: make() };
+  }
+
+  // 點一下（沒有拖曳）才算選區，拖曳是轉動
+  // 判斷方式：視線打到餅面那層水平面，看落點在左半、右半還是中間
+  setupPicking() {
+    const el = this.renderer.domElement;
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const hit = new THREE.Vector3();
+    let down = null;
+
+    el.addEventListener('pointerdown', e => {
+      down = { x: e.clientX, y: e.clientY };
+    });
+    el.addEventListener('pointerup', e => {
+      const isTap = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6;
+      down = null;
+      if (!isTap) return;
+
+      const rect = el.getBoundingClientRect();
+      ndc.set(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      raycaster.setFromCamera(ndc, this.camera);
+      plane.constant = -(this.dims ? this.dims.surfaceY : 0.4);
+      if (!raycaster.ray.intersectPlane(plane, hit)) return;
+      const half = (BOX.w / 2) * this.boxScaleTarget;
+      if (Math.abs(hit.x) > half || Math.abs(hit.z) > half) return;
+      if (!this.dims) {
+        onCanvasPick(null);
+        return;
+      }
+      const r = Math.hypot(hit.x, hit.z);
+      let zone = 'whole';
+      if (r <= this.dims.R && Math.abs(hit.x) > this.dims.R * 0.16) zone = hit.x < 0 ? 'left' : 'right';
+      onCanvasPick(zone);
+    });
+  }
+
+  resize() {
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    if (!w || !h) return;
+    this.size = { w, h };
+    // 畫布矮的時候標籤只留標題，避免兩個標籤疊在一起
+    this.labelLayer.classList.toggle('compact', h < 230);
+    this.renderer.setSize(w, h);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  // 預設視角：從前上方斜看；畫面越窄就退越遠，整個盒子才放得進來
+  homePosition() {
+    const dist = 33 * Math.max(1, 1.6 / this.camera.aspect);
+    return this.homeDir.clone().multiplyScalar(dist).add(this.controls.target);
+  }
+
+  resetView(animate = true) {
+    const to = this.homePosition();
+    if (!animate) {
+      this.camera.position.copy(to);
+      this.controls.update();
+      return;
+    }
+    const target = this.controls.target;
+    const from = new THREE.Spherical().setFromVector3(this.camera.position.clone().sub(target));
+    const end = new THREE.Spherical().setFromVector3(to.clone().sub(target));
+    // 水平角走最短的那一邊
+    let dTheta = end.theta - from.theta;
+    dTheta = Math.atan2(Math.sin(dTheta), Math.cos(dTheta));
+    this.camTween = { from, end, dTheta, start: performance.now(), dur: 650 };
+    playTone(500, 'sine', 0.06);
+  }
+
+  toScreen(x, y, z) {
+    const v = this.tmpVec.set(x, y, z).project(this.camera);
+    return { x: (v.x * 0.5 + 0.5) * this.size.w, y: (-v.y * 0.5 + 0.5) * this.size.h };
+  }
+
+  addTween(dur, ease, apply, delay = 0, tag = null) {
+    apply(ease(0));
+    this.tweens.push({ start: performance.now() + delay, dur, ease, apply, tag });
+  }
+
+  tick(now) {
+    // 回正視角動畫
+    if (this.camTween) {
+      const tw = this.camTween;
+      const k = easeOutCubic(Math.min(1, (now - tw.start) / tw.dur));
+      const s = new THREE.Spherical(
+        tw.from.radius + (tw.end.radius - tw.from.radius) * k,
+        tw.from.phi + (tw.end.phi - tw.from.phi) * k,
+        tw.from.theta + tw.dTheta * k
+      );
+      this.camera.position.setFromSpherical(s).add(this.controls.target);
+      if (k >= 1) this.camTween = null;
+    }
+    this.controls.update();
+
+    // 掉落、抹醬、盒子縮放等動畫
+    this.tweens = this.tweens.filter(tw => {
+      const t = Math.min(1, Math.max(0, (now - tw.start) / tw.dur));
+      tw.apply(tw.ease(t));
+      return t < 1;
+    });
+
+    // 選區呼吸燈
+    this.hlMat.opacity = 0.4 + 0.55 * (0.5 + 0.5 * Math.sin(now / 210));
+
+    this.renderer.render(this.scene, this.camera);
+
+    // 左右半邊標籤貼著中線往兩側排開（不管披薩多大都不會疊在一起）；轉到盒子背面時先藏起來
+    this.labelLayer.classList.toggle('from-back', this.camera.position.z < -(BOX.w / 2) * this.boxScaleTarget);
+    if (this.dims) {
+      const d = this.dims;
+      const pl = this.toScreen(-0.2, d.rimTop + 0.3, -d.Rt * 0.55);
+      const pr = this.toScreen(0.2, d.rimTop + 0.3, -d.Rt * 0.55);
+      this.zoneTags.left.el.style.transform = `translate(${pl.x}px, ${pl.y}px) translate(calc(-100% - 3px), -100%)`;
+      this.zoneTags.right.el.style.transform = `translate(${pr.x}px, ${pr.y}px) translate(3px, -100%)`;
+    }
+  }
+
+  dropIn(obj, delay = 0, height = 5) {
+    const toY = obj.position.y;
+    const fromY = toY + height;
+    this.addTween(560, easeOutBounce, k => { obj.position.y = fromY + (toY - fromY) * k; }, delay);
+  }
+
+  // 依目前 state 重新擺放餅皮、醬料起司、配料，更新選區高亮與標籤
+  // anim：'pizza' 整個披薩掉進盒子 | 'top' 重新抹醬鋪起司 | { toppings: [id] } 這幾樣料撒下來
+  refresh(anim = null) {
+    this.tweens = this.tweens.filter(tw => tw.tag === 'box');
+    this.pizzaGroup.clear();
+    this.pizzaGroup.position.set(0, 0, 0);
+
+    // 盒子跟著尺寸縮放
+    const targetScale = boxScaleFor(state.size);
+    if (targetScale !== this.boxScaleTarget) {
+      const from = this.box.scale.x;
+      this.boxScaleTarget = targetScale;
+      this.tweens = this.tweens.filter(tw => tw.tag !== 'box');
+      this.addTween(520, easeOutBack, k => this.box.scale.setScalar(from + (targetScale - from) * k), 0, 'box');
+    }
+
+    const crust = getCrustInfo();
+    this.dims = crust ? pizzaDims(crust.type, state.size) : null;
+    this.updateHighlights();
+    this.updateLabels();
+    if (!crust) return;
+
+    const d = this.dims;
+    const type = crust.type;
+    const sizeKey = state.size;
+    const shadowed = mesh => {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    };
+
+    // 餅底
+    const base = shadowed(new THREE.Mesh(
+      cachedGeo(`base|${type.id}|${sizeKey}`, () => new THREE.CylinderGeometry(d.R - d.tube * 0.9, d.R - d.tube * 0.9 + 0.05, d.baseT, 72)),
+      getBaseMaterial(type)
+    ));
+    base.position.y = d.y0 + d.baseT / 2;
+    this.pizzaGroup.add(base);
+
+    // 餅邊：壓扁的甜甜圈
+    const rim = shadowed(new THREE.Mesh(
+      cachedGeo(`rim|${type.id}|${sizeKey}`, () => {
+        const geo = new THREE.TorusGeometry(d.R - d.tube, d.tube, 16, 120);
+        geo.rotateX(-Math.PI / 2);
+        geo.scale(1, 0.8, 1);
+        return geo;
+      }),
+      getCrustMaterial(type, state.garlic)
+    ));
+    rim.position.y = d.y0 + d.tube * 0.8;
+    this.pizzaGroup.add(rim);
+
+    // 芝心：餅邊上冒出幾坨起司
+    if (type.stuffed) {
+      const oozeGeo = cachedGeo(`ooze|${type.id}`, () => new THREE.SphereGeometry(d.tube * 0.42, 14, 10));
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * TAU + 0.35;
+        const ooze = new THREE.Mesh(oozeGeo, getCheeseOozeMaterial());
+        const rr = d.R - d.tube * 0.35;
+        ooze.position.set(Math.cos(a) * rr, d.y0 + d.tube * 1.25, Math.sin(a) * rr);
+        ooze.scale.set(1.5, 0.55, 1);
+        ooze.rotation.y = -a;
+        ooze.castShadow = true;
+        this.pizzaGroup.add(ooze);
+      }
+    }
+
+    // 醬料 + 起司 + 切線
+    const top = new THREE.Mesh(
+      cachedGeo(`top|${type.id}|${sizeKey}`, () => {
+        const geo = new THREE.CircleGeometry(d.Rt, 96);
+        geo.rotateX(-Math.PI / 2);
+        return geo;
+      }),
+      getTopMaterial(state.sauce, state.cheese, PIZZA_SIZES[sizeKey].slices)
+    );
+    top.position.y = d.surfaceY - 0.004;
+    top.receiveShadow = true;
+    this.pizzaGroup.add(top);
+    if (anim === 'top') {
+      this.addTween(520, easeOutCubic, k => {
+        const s = 0.25 + 0.75 * k;
+        top.scale.set(s, 1, s);
+      });
+    }
+
+    // 配料：依加入順序一層層往上疊
+    const animIds = anim && anim.toppings ? anim.toppings : [];
+    state.toppings.forEach((pl, idx) => {
+      const mesh = getToppingMesh(TOPPING_MAP[pl.id], pl.zone, type, sizeKey, d);
+      mesh.position.set(0, d.surfaceY + 0.01 + idx * 0.012, 0);
+      this.pizzaGroup.add(mesh);
+      const order = animIds.indexOf(pl.id);
+      if (order !== -1) this.dropIn(mesh, order * 90, 4);
+    });
+
+    if (anim === 'pizza') this.dropIn(this.pizzaGroup, 0, 7);
+  }
+
+  // ① 不亮；② 亮整片（醬料起司是整片的）；③ 亮目前選區
+  updateHighlights() {
+    this.highlightGroup.clear();
+    if (!this.dims) return;
+    const key = `${state.crust}|${state.size}`;
+    if (!this.hlCache[key]) this.hlCache[key] = this.buildHighlightSet(this.dims);
+    const zone = state.step === 3 ? state.zone : state.step === 2 ? 'whole' : null;
+    if (zone) this.highlightGroup.add(this.hlCache[key][zone]);
+  }
+
+  updateLabels() {
+    const showZones = !!this.dims && (state.step === 3 || state.toppings.some(pl => pl.zone !== 'whole'));
+    ['left', 'right'].forEach(z => {
+      const tag = this.zoneTags[z];
+      tag.el.hidden = !showZones;
+      if (!showZones) return;
+      const count = countInHalf(z);
+      const isSel = state.step === 3 && state.zone === z;
+      tag.name.textContent = `${z === 'left' ? '◐ 左半' : '◑ 右半'} ${count}/${MAX_PER_HALF}`;
+      tag.meta.textContent = '';
+      tag.el.classList.toggle('empty', count === 0);
+      tag.el.classList.toggle('selected', isSel);
+    });
+    this.mainLabel.textContent = getMainLabelText();
+  }
+
+  // 加料時的浮動文字特效 (+55g | +270kcal | +$45)
+  spawnFloatingTag(zone, text) {
+    let x = 0;
+    let y = 3;
+    if (this.dims) {
+      x = zone === 'left' ? -this.dims.Rt * 0.5 : zone === 'right' ? this.dims.Rt * 0.5 : 0;
+      y = this.dims.rimTop + 1.6;
+    }
+    const p = this.toScreen(x, y, 0);
+    const el = document.createElement('div');
+    el.className = 'scene-float';
+    el.textContent = text;
+    el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
+    el.addEventListener('animationend', () => el.remove());
+    this.labelLayer.appendChild(el);
+  }
+}
+
+function show3DError() {
+  const hint = document.getElementById('scene-hint');
+  hint.textContent = '⚠️ 3D 披薩盒載入失敗（請確認網路），點餐功能仍可正常使用';
+  hint.classList.remove('hide');
+  document.getElementById('scene-reset').hidden = true;
+}
+
+/**
+ * ============================================================================
+ * 5. 三步驟點餐流程（① 餅皮 → ② 醬料起司 → ③ 配料）與算錢・算卡路里・算重量
+ * ============================================================================
+ */
+const STEP_NEXT_LABELS = {
+  1: '下一步：醬料起司 →',
+  2: '下一步：配料 →',
+  3: '🧾 結帳明細'
+};
+
+function sizeInfo(sizeKey = state.size) {
+  return PIZZA_SIZES[sizeKey];
+}
+
+function crustAmounts(type, size) {
+  const weight = Math.round(DOUGH_G_12 * size.area * type.doughMul);
+  const surcharge = roundTo5(type.surcharge * size.pf);
+  return { weight, kcal: Math.round(weight * type.kcalPerG), surcharge, price: size.price + surcharge };
+}
+
+// 目前的餅皮（種類 × 尺寸）；還沒選餅皮時回傳 null
+function getCrustInfo() {
+  const type = CRUST_TYPES.find(t => t.id === state.crust);
+  if (!type) return null;
+  const size = sizeInfo();
+  return {
+    type,
+    size,
+    label: `${type.name}・${size.inch} 吋（${size.name}）`,
+    ...crustAmounts(type, size)
+  };
+}
+
+function getGarlicInfo(size = sizeInfo()) {
+  const weight = Math.round(GARLIC_EDGE.weight * size.inch / 12);
+  return { weight, kcal: Math.round(weight * GARLIC_EDGE.kcalPerG), price: roundTo5(GARLIC_EDGE.price * size.pf) };
+}
+
+function getSauceInfo(sauce = SAUCES.find(s => s.id === state.sauce), size = sizeInfo()) {
+  if (!sauce) return null;
+  return {
+    sauce,
+    weight: Math.round(sauce.weight * size.area),
+    kcal: Math.round(sauce.kcal * size.area),
+    price: roundTo5(sauce.price * size.pf)
+  };
+}
+
+function getCheeseInfo(level = CHEESE_LEVELS.find(c => c.id === state.cheese), size = sizeInfo()) {
+  const weight = Math.round(CHEESE_BASE.weight * level.mul * size.area);
+  return { level, weight, kcal: Math.round(weight * CHEESE_BASE.kcalPerG), price: roundTo5(level.price * size.pf) };
+}
+
+// 配料份量：半邊是整片的一半
+function toppingAmount(t, zone, size = sizeInfo()) {
+  const zf = zone === 'whole' ? 1 : 0.5;
+  return {
+    weight: Math.round(t.weight * size.area * zf),
+    kcal: Math.round(t.kcal * size.area * zf),
+    price: Math.max(5, roundTo5(t.price * size.pf * zf))
+  };
+}
+
+// 某半邊上有幾種料（整片的料兩邊都算）
+function countInHalf(half) {
+  return state.toppings.filter(pl => pl.zone === 'whole' || pl.zone === half).length;
+}
+
+function setText(id, text) {
+  document.getElementById(id).textContent = text;
+}
+
+function render(anim = null) {
+  updateUI();
+  if (pizzaView) pizzaView.refresh(anim);
+}
+
+function floatTag(zone, text) {
+  if (pizzaView) pizzaView.spawnFloatingTag(zone, text);
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+}
+
+// 縮圖只畫一次，之後重複使用
+const thumbCache = {};
+function getThumb(id) {
+  if (!thumbCache[id]) {
+    const cvs = document.createElement('canvas');
+    cvs.width = 108;
+    cvs.height = 84;
+    drawPizzaArt(cvs.getContext('2d'), id, 108, 84);
+    thumbCache[id] = cvs.toDataURL();
+  }
+  return thumbCache[id];
+}
+
+// ---------- 步驟切換 ----------
+
+// 還沒選餅皮前，② ③ 步驟鎖住
+function goToStep(step) {
+  if (step < 1 || step > 3) return false;
+  if (step > 1 && !state.crust) {
+    playTone(220, 'square', 0.08);
+    showToast('請先選餅皮：薄脆／手拍／芝心');
+    return false;
+  }
+  state.step = step;
+  playTone(460, 'triangle', 0.06);
+  render();
+  return true;
+}
+
+function goNextStep() {
+  if (state.step < 3) {
+    goToStep(state.step + 1);
+  } else {
+    openCheckoutModal();
+  }
+}
+
+// 點畫布：在 ③ 時切換選區；在 ① ② 點到左右半邊會直接跳到 ③ 並選好那半邊
+function onCanvasPick(zone) {
+  if (!state.crust) {
+    playTone(220, 'square', 0.08);
+    showToast('先選一種餅皮，披薩才會出爐');
+    return;
+  }
+  if (state.step !== 3) {
+    if (zone === 'whole') return;
+    if (!goToStep(3)) return;
+  }
+  selectZone(zone);
+}
+
+function selectZone(zone) {
+  state.zone = zone;
+  playTone(520, 'sine', 0.06);
+  render();
+}
+
+// ---------- ① 餅皮・尺寸 ----------
+
+function selectCrust(typeId) {
+  state.crust = typeId;
+  playTone(560, 'triangle', 0.08);
+  render('pizza');
+  const crust = getCrustInfo();
+  floatTag('whole', `${crust.label} ${crust.weight}g | ${crust.kcal}kcal | $${crust.price}`);
+}
+
+function setSize(inch) {
+  state.size = inch;
+  playTone(300 + inch * 22, 'sine', 0.08);
+  render('pizza');
+  const crust = getCrustInfo();
+  if (crust) floatTag('whole', `${crust.label} ${crust.weight}g | ${crust.kcal}kcal | $${crust.price}`);
+}
+
+function toggleGarlic() {
+  if (!state.crust) {
+    playTone(220, 'square', 0.08);
+    showToast('請先選餅皮，再決定要不要刷蒜香奶油');
+    return;
+  }
+  state.garlic = !state.garlic;
+  playTone(state.garlic ? 580 : 320, 'sine', 0.08);
+  render();
+  if (state.garlic) {
+    const g = getGarlicInfo();
+    floatTag('whole', `+${GARLIC_EDGE.name} +${g.weight}g | +$${g.price}`);
+  }
+}
+
+// ---------- ② 醬料・起司 ----------
+
+function selectSauce(sauceId) {
+  // 再點一次已選的醬料 = 不加醬（白披薩）
+  if (state.sauce === sauceId) {
+    state.sauce = null;
+    playTone(320, 'sine', 0.08);
+    render('top');
+    showToast('改成不加醬（白披薩）');
+    return;
+  }
+  state.sauce = sauceId;
+  playTone(600, 'triangle', 0.08);
+  render('top');
+  const s = getSauceInfo();
+  floatTag('whole', `${s.sauce.name} ${s.weight}g | ${s.kcal}kcal | +$${s.price}`);
+}
+
+function setCheese(levelId) {
+  state.cheese = levelId;
+  const c = getCheeseInfo();
+  playTone(340 + c.level.mul * 90, 'sine', 0.08);
+  render('top');
+  floatTag('whole', `${c.level.name} ${c.weight}g | ${c.kcal}kcal | +$${c.price}`);
+}
+
+// ---------- ③ 配料 ----------
+
+function rejectTopping(msg) {
+  playTone(220, 'square', 0.08);
+  showToast(msg);
+}
+
+function handleToppingClick(id) {
+  const t = TOPPING_MAP[id];
+  const zone = state.zone;
+  const placed = state.toppings.find(pl => pl.id === id);
+
+  if (placed) {
+    if (placed.zone === zone) {
+      rejectTopping(`${t.name} 已經在${ZONE_LABELS[zone]}上了，按「−」可拿掉`);
+      return;
+    }
+    if (placed.zone === 'whole') {
+      // 整片 → 只留目前選的半邊
+      placed.zone = zone;
+      showToast(`${t.name} 改成只放${ZONE_LABELS[zone]}`);
+    } else {
+      // 另一半已經有了（或改成整片）→ 合併成整片，要檢查另一半有沒有位子
+      const addingTo = zone === 'whole' ? otherHalf(placed.zone) : zone;
+      if (countInHalf(addingTo) >= MAX_PER_HALF) {
+        rejectTopping(`${ZONE_LABELS[addingTo]}已經放滿 ${MAX_PER_HALF} 種配料了`);
+        return;
+      }
+      placed.zone = 'whole';
+      showToast(zone === 'whole' ? `${t.name} 改成鋪滿整片` : `左右都有${t.name} → 合併成整片`);
+    }
+    playTone(560, 'triangle', 0.08);
+    render({ toppings: [id] });
+    return;
+  }
+
+  const full = zone === 'whole'
+    ? ['left', 'right'].find(h => countInHalf(h) >= MAX_PER_HALF)
+    : (countInHalf(zone) >= MAX_PER_HALF ? zone : null);
+  if (full) {
+    rejectTopping(`${ZONE_LABELS[full]}已經放滿 ${MAX_PER_HALF} 種配料，請先按「−」拿掉一樣`);
+    return;
+  }
+
+  state.toppings.push({ id, zone });
+  playTone(t.kind === 'meat' ? 500 : 640, 'square', 0.09);
+  render({ toppings: [id] });
+  const amt = toppingAmount(t, zone);
+  floatTag(zone, `+${t.name} ${amt.weight}g | ${amt.kcal}kcal | +$${amt.price}`);
+}
+
+// 「−」：在半邊模式下只拿掉這半邊的料（整片的料會變成只剩另一半）
+function removeTopping(id) {
+  const idx = state.toppings.findIndex(pl => pl.id === id);
+  if (idx === -1) return;
+  const pl = state.toppings[idx];
+  playTone(280, 'sine', 0.08);
+  if (pl.zone === 'whole' && state.zone !== 'whole') {
+    pl.zone = otherHalf(state.zone);
+    showToast(`${TOPPING_MAP[id].name} 從${ZONE_LABELS[state.zone]}拿掉，只留${ZONE_LABELS[pl.zone]}`);
+  } else {
+    state.toppings.splice(idx, 1);
+  }
+  render();
+}
+
+// 經典口味：先清掉目前選區的料，再整組放上去
+function applyPreset(presetId) {
+  const preset = PRESETS.find(p => p.id === presetId);
+  const zone = state.zone;
+  if (zone === 'whole') {
+    state.toppings = [];
+  } else {
+    state.toppings = state.toppings.flatMap(pl => {
+      if (pl.zone === zone) return [];
+      if (pl.zone === 'whole') return [{ id: pl.id, zone: otherHalf(zone) }];
+      return [pl];
+    });
+  }
+  preset.toppings.forEach(id => {
+    const placed = state.toppings.find(pl => pl.id === id);
+    if (placed) placed.zone = 'whole';   // 另一半也有 → 合併成整片
+    else state.toppings.push({ id, zone });
+  });
+  playTone(680, 'triangle', 0.12);
+  render({ toppings: preset.toppings });
+  floatTag(zone, `${preset.name} → ${ZONE_LABELS[zone]}`);
+}
+
+// 目前選區的料是否剛好就是這個經典口味
+function presetMatches(preset, zone) {
+  const ids = zone === 'whole'
+    ? (state.toppings.every(pl => pl.zone === 'whole') ? state.toppings.map(pl => pl.id) : null)
+    : state.toppings.filter(pl => pl.zone === zone || pl.zone === 'whole').map(pl => pl.id);
+  if (!ids || ids.length !== preset.toppings.length) return false;
+  return preset.toppings.every(id => ids.includes(id));
+}
+
+// 計算總重量 (g)、總卡路里 (kcal)、總金額 ($) 與組合優惠
+function calculateTotals() {
+  const crust = getCrustInfo();
+  let totalWeight = 0;
+  let totalKcal = 0;
+  let rawPrice = 0;
+  const add = part => {
+    totalWeight += part.weight;
+    totalKcal += part.kcal;
+    rawPrice += part.price;
+  };
+
+  const meats = new Set();
+  const vegs = new Set();
+  if (crust) {
+    add(crust);
+    if (state.garlic) add(getGarlicInfo());
+    const sauce = getSauceInfo();
+    if (sauce) add(sauce);
+    add(getCheeseInfo());
+    state.toppings.forEach(pl => {
+      const t = TOPPING_MAP[pl.id];
+      add(toppingAmount(t, pl.zone));
+      (t.kind === 'meat' ? meats : vegs).add(t.id);
+    });
+  }
+
+  // 湊齊「肉類 2 種 + 蔬果 2 種」享經典組合折抵
+  const discount = (meats.size >= 2 && vegs.size >= 2) ? COMBO_DISCOUNT : 0;
+  const finalPrice = Math.max(0, rawPrice - discount);
+  const slices = crust ? crust.size.slices : 0;
+
+  return { totalWeight, totalKcal, rawPrice, discount, finalPrice, meatCount: meats.size, vegCount: vegs.size, slices };
+}
+
+// ---------- 建立介面元素（只在啟動時跑一次） ----------
+
+const crustCardRefs = {};
+function buildCrustCards() {
+  const grid = document.getElementById('crust-grid');
+  CRUST_TYPES.forEach(t => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'choice-card';
+    card.innerHTML = `
+      <span class="dish-badge-count" hidden>✓</span>
+      <span class="dish-thumb-wrap"><img class="dish-thumb" src="${getThumb('crust_' + t.id)}" alt=""></span>
+      <span class="choice-name">${t.name}</span>
+      <span class="choice-desc">${t.desc}</span>
+      <span class="dish-meta"><span class="k-tag"></span> · <span class="extra-tag"></span></span>
+      <span class="dish-price-tag"></span>`;
+    card.onclick = () => selectCrust(t.id);
+    grid.appendChild(card);
+    crustCardRefs[t.id] = {
+      card,
+      badge: card.querySelector('.dish-badge-count'),
+      kcal: card.querySelector('.k-tag'),
+      extra: card.querySelector('.extra-tag'),
+      price: card.querySelector('.dish-price-tag')
+    };
+  });
+}
+
+const sauceCardRefs = {};
+function buildSauceCards() {
+  const grid = document.getElementById('sauce-grid');
+  SAUCES.forEach(s => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'choice-card';
+    card.innerHTML = `
+      <span class="dish-badge-count" hidden>✓</span>
+      <span class="dish-thumb-wrap"><img class="dish-thumb" src="${getThumb('sauce_' + s.id)}" alt=""></span>
+      <span class="choice-name">${s.name}</span>
+      <span class="choice-desc">${s.desc}</span>
+      <span class="dish-meta"><span class="k-tag"></span></span>
+      <span class="dish-price-tag"></span>`;
+    card.onclick = () => selectSauce(s.id);
+    grid.appendChild(card);
+    sauceCardRefs[s.id] = {
+      card,
+      badge: card.querySelector('.dish-badge-count'),
+      kcal: card.querySelector('.k-tag'),
+      price: card.querySelector('.dish-price-tag')
+    };
+  });
+}
+
+const toppingCardRefs = {};
+function buildToppingGrid() {
+  const grid = document.getElementById('grid-topping');
+  [
+    { title: '🥓 肉類・海鮮', list: MEAT_TOPPINGS },
+    { title: '🥬 蔬菜・水果', list: VEG_TOPPINGS }
+  ].forEach(group => {
+    const title = document.createElement('div');
+    title.className = 'grid-section-title';
+    title.textContent = group.title;
+    grid.appendChild(title);
+    group.list.forEach(t => {
+      const card = document.createElement('div');
+      card.className = 'dish-card';
+      card.innerHTML = `
+        <button class="dish-pick" type="button">
+          <span class="dish-thumb-wrap"><img class="dish-thumb" src="${getThumb(t.id)}" alt=""></span>
+          <span class="dish-name">${t.name}</span>
+          <span class="dish-meta"><span class="w-tag"></span> · <span class="k-tag"></span></span>
+          <span class="dish-price-tag"></span>
+        </button>
+        <button class="dish-remove-btn" type="button" aria-label="拿掉${t.name}" hidden>−</button>
+        <span class="dish-badge-count" hidden></span>`;
+      card.querySelector('.dish-pick').onclick = () => handleToppingClick(t.id);
+      card.querySelector('.dish-remove-btn').onclick = () => removeTopping(t.id);
+      grid.appendChild(card);
+      toppingCardRefs[t.id] = {
+        card,
+        removeBtn: card.querySelector('.dish-remove-btn'),
+        badge: card.querySelector('.dish-badge-count'),
+        weight: card.querySelector('.w-tag'),
+        kcal: card.querySelector('.k-tag'),
+        price: card.querySelector('.dish-price-tag')
+      };
+    });
+  });
+}
+
+const presetChipRefs = {};
+function buildPresetChips() {
+  const bar = document.getElementById('preset-bar');
+  PRESETS.forEach(p => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'preset-chip';
+    chip.textContent = p.name;
+    chip.title = p.toppings.map(id => TOPPING_MAP[id].name).join('、');
+    chip.onclick = () => applyPreset(p.id);
+    bar.appendChild(chip);
+    presetChipRefs[p.id] = chip;
+  });
+}
+
+function buildCashButtons() {
+  const wrap = document.getElementById('cash-btns');
+  const options = [{ key: 'exact', label: '付剛好' }, ...CASH_BILLS.map(b => ({ key: b, label: `$${b}` }))];
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cash-btn';
+    btn.textContent = opt.label;
+    btn.dataset.key = opt.key;
+    btn.onclick = () => setCashChoice(opt.key);
+    wrap.appendChild(btn);
+  });
+}
+
+// ---------- 更新畫面 ----------
+
+function updateUI() {
+  const totals = calculateTotals();
+  const crust = getCrustInfo();
+  const sauce = getSauceInfo();
+  const cheese = getCheeseInfo();
+
+  // 1. 頂部三合一數據
+  setText('ui-total-weight', `${totals.totalWeight} g`);
+  setText('ui-total-kcal', `${totals.totalKcal} kcal`);
+  setText('ui-total-price', `NT$ ${totals.finalPrice}`);
+
+  // 2. 三步驟導覽與面板切換
+  const stepDone = { 1: !!crust, 2: !!sauce, 3: state.toppings.length > 0 };
+  const stepSub = {
+    1: crust ? `${crust.type.short}・${crust.size.inch}吋${state.garlic ? '+蒜香邊' : ''}` : '薄脆／手拍／芝心',
+    2: sauce ? `${sauce.sauce.short}・${cheese.level.name}` : (crust ? `不加醬・${cheese.level.name}` : '紅醬／白醬／青醬'),
+    3: state.toppings.length > 0 ? `已選 ${state.toppings.length} 種配料` : '整片・半半'
+  };
+  [1, 2, 3].forEach(n => {
+    const isActive = state.step === n;
+    const showDone = stepDone[n] && !isActive;
+    const tab = document.getElementById(`step-tab-${n}`);
+    tab.classList.toggle('active', isActive);
+    tab.classList.toggle('done', showDone);
+    tab.classList.toggle('locked', n > 1 && !crust);
+    if (isActive) tab.setAttribute('aria-current', 'step');
+    else tab.removeAttribute('aria-current');
+    setText(`step-num-${n}`, showDone ? '✓' : n);
+    setText(`step-sub-${n}`, stepSub[n]);
+    document.getElementById(`panel-${n}`).hidden = !isActive;
+  });
+
+  updateCrustStep(crust);
+  updateSauceStep(crust, sauce, cheese);
+  updateToppingStep();
+  updateBottomBar(totals, crust);
+}
+
+function updateCrustStep(crust) {
+  const garlic = crust && state.garlic ? getGarlicInfo() : null;
+  setText('ui-crust-detail', crust
+    ? `餅皮小計 ${crust.weight + (garlic ? garlic.weight : 0)}g · ${crust.kcal + (garlic ? garlic.kcal : 0)}kcal · $${crust.price + (garlic ? garlic.price : 0)}・切 ${crust.size.slices} 片`
+    : '先選一種餅皮 👇');
+
+  // 餅皮卡片：熱量與價格跟著目前尺寸變動
+  const size = sizeInfo();
+  CRUST_TYPES.forEach(t => {
+    const ref = crustCardRefs[t.id];
+    const amt = crustAmounts(t, size);
+    const isSel = state.crust === t.id;
+    ref.card.classList.toggle('selected', isSel);
+    ref.card.setAttribute('aria-pressed', isSel);
+    ref.badge.hidden = !isSel;
+    ref.kcal.textContent = `${amt.kcal}卡`;
+    ref.extra.textContent = amt.surcharge ? `加 $${amt.surcharge}` : '不加價';
+    ref.price.textContent = `$${amt.price}`;
+  });
+
+  // 尺寸按鈕：價格含餅皮加價
+  const type = crust ? crust.type : CRUST_TYPES[0];
+  document.querySelectorAll('.opt-btn[data-size]').forEach(btn => {
+    const s = PIZZA_SIZES[btn.dataset.size];
+    const isSel = s.inch === state.size;
+    btn.classList.toggle('active', isSel);
+    btn.setAttribute('aria-pressed', isSel);
+    btn.querySelector('small').textContent = `${s.name}·$${crustAmounts(type, s).price}`;
+  });
+
+  const g = getGarlicInfo();
+  const garlicBtn = document.getElementById('btn-garlic');
+  garlicBtn.classList.toggle('active', state.garlic);
+  garlicBtn.setAttribute('aria-pressed', state.garlic);
+  garlicBtn.querySelector('small').textContent = `+${g.weight}g·$${g.price}`;
+}
+
+function updateSauceStep(crust, sauce, cheese) {
+  setText('ui-sauce-detail', `醬＋起司 ${(sauce ? sauce.weight : 0) + cheese.weight}g · ${(sauce ? sauce.kcal : 0) + cheese.kcal}kcal · +$${(sauce ? sauce.price : 0) + cheese.price}`);
+
+  SAUCES.forEach(s => {
+    const ref = sauceCardRefs[s.id];
+    const info = getSauceInfo(s);
+    const isSel = state.sauce === s.id;
+    ref.card.classList.toggle('selected', isSel);
+    ref.card.setAttribute('aria-pressed', isSel);
+    ref.badge.hidden = !isSel;
+    ref.kcal.textContent = `${info.weight}g · ${info.kcal}卡`;
+    ref.price.textContent = info.price ? `+$${info.price}` : '不加價';
+  });
+
+  document.querySelectorAll('.opt-btn[data-cheese]').forEach(btn => {
+    const info = getCheeseInfo(CHEESE_LEVELS.find(c => c.id === btn.dataset.cheese));
+    const isSel = info.level.id === state.cheese;
+    btn.classList.toggle('active', isSel);
+    btn.setAttribute('aria-pressed', isSel);
+    btn.querySelector('small').textContent = `${info.weight}g·${info.price ? '+$' + info.price : '$0'}`;
+  });
+}
+
+function updateToppingStep() {
+  const left = countInHalf('left');
+  const right = countInHalf('right');
+  setText('ui-topping-hint', `放在【${ZONE_LABELS[state.zone]}】・左 ${left}/${MAX_PER_HALF}・右 ${right}/${MAX_PER_HALF}`);
+
+  const wholeCount = state.toppings.filter(pl => pl.zone === 'whole').length;
+  const subs = {
+    whole: wholeCount ? `${wholeCount} 種鋪滿` : '兩邊一樣',
+    left: `${left}/${MAX_PER_HALF} 種`,
+    right: `${right}/${MAX_PER_HALF} 種`
+  };
+  ['whole', 'left', 'right'].forEach(z => {
+    const tab = document.getElementById(`zone-tab-${z}`);
+    const isSel = state.zone === z;
+    tab.classList.toggle('active', isSel);
+    tab.setAttribute('aria-pressed', isSel);
+    setText(`zone-sub-${z}`, subs[z]);
+  });
+
+  PRESETS.forEach(p => {
+    presetChipRefs[p.id].classList.toggle('active', presetMatches(p, state.zone));
+  });
+
+  // 卡片上的份量與價格 = 放到目前選區的份量
+  ALL_TOPPINGS.forEach(t => {
+    const ref = toppingCardRefs[t.id];
+    const placed = state.toppings.find(pl => pl.id === t.id);
+    const amt = toppingAmount(t, state.zone);
+    ref.card.classList.toggle('selected', !!placed);
+    ref.removeBtn.hidden = !placed;
+    ref.badge.hidden = !placed;
+    ref.badge.textContent = placed ? ZONE_LABELS[placed.zone] : '';
+    ref.weight.textContent = `${amt.weight}g`;
+    ref.kcal.textContent = `${amt.kcal}卡`;
+    ref.price.textContent = `$${amt.price}`;
+  });
+}
+
+function updateBottomBar(totals, crust) {
+  // 組合優惠進度：還差什麼直接講清楚
+  const dealEl = document.getElementById('ui-deal-hint');
+  if (totals.discount > 0) {
+    dealEl.textContent = `🎁 已湊滿經典組合（肉類 2 + 蔬果 2），折 $${COMBO_DISCOUNT}`;
+  } else {
+    const missing = [];
+    if (totals.meatCount < 2) missing.push(`肉類 ${2 - totals.meatCount} 種`);
+    if (totals.vegCount < 2) missing.push(`蔬果 ${2 - totals.vegCount} 種`);
+    dealEl.textContent = `🎁 再選 ${missing.join(' + ')}，經典組合折 $${COMBO_DISCOUNT}`;
+  }
+  dealEl.classList.toggle('unlocked', totals.discount > 0);
+
+  document.getElementById('btn-back').hidden = state.step === 1;
+
+  const nextBtn = document.getElementById('btn-next');
+  nextBtn.disabled = state.step === 1 && !crust;
+  nextBtn.classList.toggle('ready',
+    (state.step === 2 && !!state.sauce) || (state.step === 3 && state.toppings.length > 0));
+  setText('ui-next-label', nextBtn.disabled ? '請先選餅皮' : STEP_NEXT_LABELS[state.step]);
+  setText('ui-checkout-btn-text', `NT$ ${totals.finalPrice}`);
+}
+
+// ---------- 頂部按鈕 ----------
+
+// 隨機做一個披薩：四成機率做成半半
+function randomPizza() {
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
+  state.crust = pick(CRUST_TYPES).id;
+  state.size = pick(SIZE_KEYS);
+  state.garlic = Math.random() > 0.5;
+  state.sauce = pick(SAUCES).id;
+  state.cheese = pick(['normal', 'normal', 'double', 'light', 'triple']);
+
+  const meats = shuffle(MEAT_TOPPINGS).map(t => t.id);
+  const vegs = shuffle(VEG_TOPPINGS).map(t => t.id);
+  if (Math.random() < 0.4) {
+    state.toppings = [
+      { id: meats[0], zone: 'left' }, { id: meats[1], zone: 'left' }, { id: vegs[0], zone: 'left' },
+      { id: meats[2], zone: 'right' }, { id: vegs[1], zone: 'right' }, { id: vegs[2], zone: 'right' },
+      { id: vegs[3], zone: 'whole' }
+    ];
+  } else {
+    const nVeg = 2 + Math.floor(Math.random() * 2);
+    state.toppings = [...meats.slice(0, 2), ...vegs.slice(0, nVeg)].map(id => ({ id, zone: 'whole' }));
+  }
+  state.zone = 'whole';
+  state.step = 3;
+
+  playTone(680, 'triangle', 0.12);
+  render('pizza');
+}
+
+// 清空重做：回到 ① 選餅皮
+function clearAll() {
+  Object.assign(state, {
+    step: 1,
+    crust: null,
+    size: 12,
+    garlic: false,
+    sauce: null,
+    cheese: 'normal',
+    zone: 'whole',
+    toppings: []
+  });
+  playTone(300, 'sine', 0.1);
+  render();
+}
+
+function toggleSound() {
+  state.soundOn = !state.soundOn;
+  try {
+    localStorage.setItem('pizza-sound', state.soundOn ? '1' : '0');
+  } catch (e) {}
+  updateSoundButton();
+  playTone(600, 'sine', 0.06);
+}
+
+function updateSoundButton() {
+  const btn = document.getElementById('btn-sound');
+  btn.textContent = state.soundOn ? '🔊' : '🔇';
+  btn.setAttribute('aria-pressed', state.soundOn);
+}
+
+// ---------- 結帳與找錢明細 Modal ----------
+
+function openCheckoutModal() {
+  playTone(740, 'triangle', 0.12);
+  const totals = calculateTotals();
+  const crust = getCrustInfo();
+  const rows = [];
+
+  if (crust) {
+    rows.push({
+      title: `【① 餅皮】${crust.label}`,
+      sub: `重量 ${crust.weight}g ｜ 熱量 ${crust.kcal} kcal${crust.surcharge ? ` ｜ 含${crust.type.short}加價 $${crust.surcharge}` : ''}`,
+      price: crust.price
+    });
+    if (state.garlic) {
+      const g = getGarlicInfo();
+      rows.push({ title: `【① 加購】${GARLIC_EDGE.name}`, sub: `重量 ${g.weight}g ｜ 熱量 ${g.kcal} kcal`, price: g.price });
+    }
+
+    const sauce = getSauceInfo();
+    rows.push(sauce
+      ? { title: `【② 醬料】${sauce.sauce.name}`, sub: `重量 ${sauce.weight}g ｜ 熱量 ${sauce.kcal} kcal`, price: sauce.price }
+      : { title: '【② 醬料】（不加醬・白披薩）', sub: '重量 0g ｜ 熱量 0 kcal', price: 0, muted: true });
+    const cheese = getCheeseInfo();
+    rows.push({
+      title: `【② 起司】${CHEESE_BASE.name}・${cheese.level.name}`,
+      sub: `重量 ${cheese.weight}g ｜ 熱量 ${cheese.kcal} kcal`,
+      price: cheese.price
+    });
+  } else {
+    rows.push({ title: '【① 餅皮】（尚未選餅皮）', sub: '重量 0g ｜ 熱量 0 kcal', price: 0, muted: true });
+  }
+
+  if (state.toppings.length === 0) {
+    rows.push({ title: '【③ 配料】（未選）', sub: '重量 0g ｜ 熱量 0 kcal', price: 0, muted: true });
+  }
+  ['whole', 'left', 'right'].forEach(z => {
+    state.toppings.filter(pl => pl.zone === z).forEach(pl => {
+      const t = TOPPING_MAP[pl.id];
+      const amt = toppingAmount(t, z);
+      rows.push({
+        title: `【③ 配料・${ZONE_LABELS[z]}】${t.name}`,
+        sub: `重量 ${amt.weight}g ｜ 熱量 ${amt.kcal} kcal`,
+        price: amt.price
+      });
+    });
+  });
+
+  document.getElementById('receipt-items').innerHTML = rows.map(r => `
+    <div class="receipt-row${r.muted ? ' muted' : ''}">
+      <div class="receipt-row-left">
+        <strong>${r.title}</strong>
+        <span class="receipt-row-sub">${r.sub}</span>
+      </div>
+      <div class="receipt-price">NT$ ${r.price}</div>
+    </div>`).join('');
+
+  const perSlice = totals.slices
+    ? `<div class="summary-line"><span>🔪 切 ${totals.slices} 片，每片約：</span><span>${Math.round(totals.totalWeight / totals.slices)} g · ${Math.round(totals.totalKcal / totals.slices)} kcal</span></div>`
+    : '';
+  document.getElementById('receipt-summary').innerHTML = `
+    <div class="summary-line"><span>⚖️ 披薩總重量：</span><span>${totals.totalWeight} g</span></div>
+    <div class="summary-line"><span>🔥 披薩總熱量：</span><span>${totals.totalKcal} kcal</span></div>
+    ${perSlice}
+    <div class="summary-line"><span>原價小計：</span><span>NT$ ${totals.rawPrice}</span></div>
+    ${totals.discount > 0 ? `<div class="summary-line discount"><span>🎁 經典組合（肉 2 + 蔬果 2）折抵：</span><span>- NT$ ${totals.discount}</span></div>` : ''}
+    <div class="summary-line total"><span>應付總金額：</span><span>NT$ ${totals.finalPrice}</span></div>
+  `;
+
+  // 不預設顧客身上有多少錢：每次結帳都從「未選」開始
+  state.cashChoice = null;
+  state.customCash = null;
+  document.getElementById('cash-input').value = '';
+  updateCashChangeUI();
+
+  document.getElementById('checkout-modal').classList.add('show');
+}
+
+function closeCheckoutModal() {
+  document.getElementById('checkout-modal').classList.remove('show');
+}
+
+function setCashChoice(key) {
+  state.cashChoice = key;
+  state.customCash = null;
+  document.getElementById('cash-input').value = '';
+  playTone(560, 'sine', 0.05);
+  updateCashChangeUI();
+}
+
+function setPaidCashFromInput(value) {
+  const amount = Math.floor(Number(value));
+  if (value === '' || !Number.isFinite(amount) || amount < 0) {
+    state.cashChoice = null;
+    state.customCash = null;
+  } else {
+    state.cashChoice = 'custom';
+    state.customCash = amount;
+  }
+  updateCashChangeUI();
+}
+
+function getPaidAmount(finalPrice) {
+  switch (state.cashChoice) {
+    case null: return null;
+    case 'exact': return finalPrice;
+    case 'custom': return state.customCash;
+    default: return state.cashChoice;
+  }
+}
+
+function updateCashChangeUI() {
+  const { finalPrice } = calculateTotals();
+
+  document.querySelectorAll('#cash-btns .cash-btn').forEach(btn => {
+    const key = btn.dataset.key === 'exact' ? 'exact' : Number(btn.dataset.key);
+    btn.classList.toggle('active', state.cashChoice === key);
+    btn.classList.toggle('short', key !== 'exact' && key < finalPrice);
+  });
+
+  const paid = getPaidAmount(finalPrice);
+  const resEl = document.getElementById('cash-change-result');
+  resEl.classList.toggle('pending', paid === null);
+  resEl.classList.toggle('short', paid !== null && paid < finalPrice);
+
+  if (paid === null) {
+    resEl.textContent = `應付 NT$ ${finalPrice}，請點選或輸入顧客付了多少`;
+  } else if (paid < finalPrice) {
+    resEl.textContent = `⚠️ 付 $${paid} 不足，還差 NT$ ${finalPrice - paid}`;
+  } else {
+    resEl.textContent = `✅ 收您 $${paid}，應找零 NT$ ${paid - finalPrice}`;
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeCheckoutModal();
+});
+
+// 初始化介面與 3D 披薩盒
+window.onload = function () {
+  try {
+    state.soundOn = localStorage.getItem('pizza-sound') !== '0';
+  } catch (e) {}
+
+  buildCrustCards();
+  buildSauceCards();
+  buildToppingGrid();
+  buildPresetChips();
+  buildCashButtons();
+  updateSoundButton();
+  updateUI();
+
+  // Three.js 從 CDN 以 module 載入；載入失敗或裝置不支援 WebGL 時，點餐功能照常可用
+  const start3D = () => {
+    if (pizzaView) return;
+    try {
+      pizzaView = new Pizza3D(document.getElementById('pizza-3d'));
+    } catch (e) {
+      console.error(e);
+      show3DError();
+    }
+  };
+  if (window.THREE && window.OrbitControls) {
+    start3D();
+  } else {
+    window.addEventListener('three-ready', start3D, { once: true });
+    setTimeout(() => { if (!pizzaView) show3DError(); }, 10000);
+  }
+};
+</script>
+</body>
+</html>
